@@ -3,6 +3,14 @@ import { singleFileUpload, multipleFilesUpload } from '../data/api';
 import { CircularProgressbar, buildStyles } from 'react-circular-progressbar';
 import 'react-circular-progressbar/dist/styles.css';
 
+const readServerError = (err) => {
+  const data = err && err.response ? err.response.data : null;
+  if (typeof data === 'string' && data.trim()) return data;
+  if (data && data.error) return data.error;
+  if (err && err.message) return err.message;
+  return 'Unknown error';
+};
+
 const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed }) => {
   const [mode, setMode] = useState('single');
   const [singleFile, setSingleFile] = useState(null);
@@ -43,7 +51,10 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed }) => {
       if (onSingleAnalyzed) onSingleAnalyzed(createdDoc);
     } catch (err) {
       setProgress(0);
-      setFeedback({ type: 'error', text: 'Analysis failed. Verify backend server is running on port 5001.' });
+      setFeedback({
+        type: 'error',
+        text: `Analysis failed: ${readServerError(err)}`,
+      });
     } finally {
       setIsProcessing(false);
     }
@@ -75,7 +86,10 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed }) => {
       if (onBatchAnalyzed) onBatchAnalyzed(createdBatch);
     } catch (err) {
       setProgress(0);
-      setFeedback({ type: 'error', text: 'Batch processing failed. Check file formats.' });
+      setFeedback({
+        type: 'error',
+        text: `Batch processing failed: ${readServerError(err)}`,
+      });
     } finally {
       setIsProcessing(false);
     }

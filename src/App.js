@@ -77,7 +77,10 @@ function App() {
         prev.map((item) => (item._id === updatedDoc._id ? updatedDoc : item))
       );
     } catch (error) {
-      alert('Failed to run AI analysis on this document.');
+      const data = error && error.response ? error.response.data : null;
+      const message =
+        (typeof data === 'string' && data) || (data && data.error) || error.message;
+      alert(`Failed to run AI analysis: ${message}`);
     } finally {
       setIsReanalyzing(false);
     }
