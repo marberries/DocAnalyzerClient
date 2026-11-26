@@ -1,8 +1,19 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
+jest.mock('./data/api', () => ({
+  getSingleFiles: jest.fn().mockResolvedValue([]),
+  getMultipleFiles: jest.fn().mockResolvedValue([]),
+  singleFileUpload: jest.fn(),
+  multipleFilesUpload: jest.fn(),
+  deleteSingleFile: jest.fn(),
+  reanalyzeSingleFile: jest.fn(),
+}));
+
+test('renders the upload panel and both archive tabs', async () => {
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+
+  expect(await screen.findByText('Upload & Analyze')).toBeInTheDocument();
+  expect(screen.getByText(/Single Documents/)).toBeInTheDocument();
+  expect(screen.getByText(/Batch Collections/)).toBeInTheDocument();
 });
