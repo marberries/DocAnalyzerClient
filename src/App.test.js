@@ -8,6 +8,11 @@ jest.mock('./data/api', () => ({
   multipleFilesUpload: jest.fn(),
   deleteSingleFile: jest.fn(),
   reanalyzeSingleFile: jest.fn(),
+  getHealth: jest.fn().mockResolvedValue({
+    database: 'connected',
+    aiConfigured: true,
+    aiKeyValid: true,
+  }),
 }));
 
 test('renders the upload panel and both archive tabs', async () => {

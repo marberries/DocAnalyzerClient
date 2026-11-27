@@ -55,3 +55,8 @@ export const deleteSingleFile = async (id) => {
     throw error;
   }
 };
+
+export const getHealth = async () => {
+  const { data } = await axios.get('/api/health');
+  return data;
+};

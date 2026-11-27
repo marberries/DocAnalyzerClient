@@ -6,6 +6,7 @@ import {
   getMultipleFiles,
   deleteSingleFile,
   reanalyzeSingleFile,
+  getHealth,
 } from './data/api';
 
 const CATEGORIES = [
@@ -27,6 +28,7 @@ function App() {
   const [apiConnected, setApiConnected] = useState(true);
   const [loading, setLoading] = useState(true);
   const [isReanalyzing, setIsReanalyzing] = useState(false);
+  const [health, setHealth] = useState(null);
 
   const loadAllData = async (autoSelectFirst = false) => {
     try {
@@ -49,6 +51,26 @@ function App() {
 
   useEffect(() => {
     loadAllData(true);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadHealth = async () => {
+      try {
+        const data = await getHealth();
+        if (active) setHealth(data);
+      } catch (error) {
+        if (active) setHealth(null);
+      }
+    };
+
+    loadHealth();
+    const timer = setInterval(loadHealth, 30000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, []);
 
   const handleSingleAnalyzed = (newDoc) => {
@@ -164,6 +186,31 @@ function App() {
               <span className="dot" />
               {apiConnected ? 'Backend :5001 Online' : 'Backend Offline'}
             </span>
+            {health && (
+              <span
+                className={`connection-pill ${
+                  health.database === 'connected' ? 'pill-online' : 'pill-offline'
+                }`}
+              >
+                <span className="dot" />
+                DB: {health.database}
+              </span>
+            )}
+            {health && (
+              <span
+                className={`connection-pill ${
+                  health.aiKeyValid ? 'pill-online' : 'pill-offline'
+                }`}
+              >
+                <span className="dot" />
+                AI:{' '}
+                {health.aiKeyValid
+                  ? 'ready'
+                  : health.aiConfigured
+                  ? 'key invalid'
+                  : 'not configured'}
+              </span>
+            )}
           </div>
         </div>
       </header>
