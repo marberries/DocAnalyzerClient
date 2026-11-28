@@ -49,3 +49,17 @@ src/
   Atlas; see the server repository for setup and environment variables.
 - If the API is not running, the header shows "Backend Offline" and uploads
   return an error banner.
+
+## Troubleshooting
+
+- **Header shows `Backend Offline`** — the API is not running on port 5001, or
+  the dev proxy in `src/setupProxy.js` cannot reach it.
+- **Header shows `DB: disconnected`** — MongoDB Atlas is unreachable: the current
+  IP is not whitelisted or the cluster is paused. Check `GET /api/health`.
+- **Header shows `AI: key invalid`** — the Gemini key is missing or revoked;
+  replace `GEMINI_API_KEY` in the server `.env` and restart the API.
+- **`aiAnalyzed: false` in the result** — Gemini was overloaded or the free-tier
+  daily quota is exhausted. The document is stored with a local summary; retry
+  later with "Re-analyze with AI".
+- **Upload fails with "File is too large"** — the API limit is 25 MB per file
+  and 20 files per batch.
