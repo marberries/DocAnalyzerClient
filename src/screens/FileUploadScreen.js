@@ -13,13 +13,14 @@ const readServerError = (err) => {
   return 'Unknown error';
 };
 
-const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed }) => {
+const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed, hasDocuments = false }) => {
   const [mode, setMode] = useState('single');
   const [singleFile, setSingleFile] = useState(null);
   const [multipleFiles, setMultipleFiles] = useState([]);
   const [title, setTitle] = useState('');
   const [progress, setProgress] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
   const uploadOptions = {
@@ -30,6 +31,40 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed }) => {
         setProgress(pct);
       }
     },
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    if (!isProcessing) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDropSingle = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (isProcessing) return;
+    const dropped = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
+    if (dropped) {
+      setSingleFile(dropped);
+      setProgress(0);
+      setFeedback({ type: '', text: '' });
+    }
+  };
+
+  const handleDropBatch = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (isProcessing) return;
+    const dropped = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+    if (dropped.length > 0) {
+      setMultipleFiles(dropped);
+      setProgress(0);
+      setFeedback({ type: '', text: '' });
+    }
   };
 
   const handleSingleSubmit = async (e) => {
@@ -106,7 +141,7 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed }) => {
       <div className="step-badge">STEP 1 · INPUT DOCUMENT</div>
       <h2 className="panel-title">Upload & Analyze</h2>
       <p className="field-hint">
-        Select a document to extract full text, classify topic, and generate structured key takeaways.
+        Select or drop a document to extract full text, classify topic, and generate structured takeaways.
       </p>
 
       <div className="mode-switch">
@@ -136,9 +171,15 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed }) => {
 
       {mode === 'single' ? (
         <form onSubmit={handleSingleSubmit}>
-          <label htmlFor="single-file-input" className="drop-zone">
+          <label
+            htmlFor="single-file-input"
+            className={`drop-zone ${isDragging ? 'drop-zone--active' : ''}`}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDropSingle}
+          >
             <span className="drop-title">
-              {singleFile ? singleFile.name : 'Click to select file'}
+              {singleFile ? singleFile.name : 'Drop file here or click to browse'}
             </span>
             <span className="drop-sub">
               {singleFile
@@ -167,18 +208,20 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed }) => {
             >
               {isProcessing ? 'Analyzing...' : 'Analyze Document'}
             </button>
-            <div className="progress-box">
-              <CircularProgressbar
-                value={progress}
-                text={`${progress}%`}
-                styles={buildStyles({
-                  textSize: '26px',
-                  pathColor: '#1d4ed8',
-                  textColor: '#181a1f',
-                  trailColor: '#e5e7eb',
-                })}
-              />
-            </div>
+            {(isProcessing || progress > 0) && (
+              <div className="progress-box">
+                <CircularProgressbar
+                  value={progress}
+                  text={`${progress}%`}
+                  styles={buildStyles({
+                    textSize: '26px',
+                    pathColor: '#1d4ed8',
+                    textColor: '#181a1f',
+                    trailColor: '#e5e7eb',
+                  })}
+                />
+              </div>
+            )}
           </div>
         </form>
       ) : (
@@ -198,14 +241,20 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed }) => {
             />
           </div>
 
-          <label htmlFor="multi-file-input" className="drop-zone">
+          <label
+            htmlFor="multi-file-input"
+            className={`drop-zone ${isDragging ? 'drop-zone--active' : ''}`}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDropBatch}
+          >
             <span className="drop-title">
               {multipleFiles.length > 0
                 ? `${multipleFiles.length} file(s) selected`
-                : 'Click to select multiple files'}
+                : 'Drop multiple files here or click to browse'}
             </span>
             <span className="drop-sub">
-              Hold Cmd or Shift to select several documents
+              Drag up to 20 files or hold Cmd / Shift to select
             </span>
             <input
               id="multi-file-input"
@@ -230,18 +279,20 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed }) => {
             >
               {isProcessing ? 'Processing Batch...' : 'Analyze Batch'}
             </button>
-            <div className="progress-box">
-              <CircularProgressbar
-                value={progress}
-                text={`${progress}%`}
-                styles={buildStyles({
-                  textSize: '26px',
-                  pathColor: '#1d4ed8',
-                  textColor: '#181a1f',
-                  trailColor: '#e5e7eb',
-                })}
-              />
-            </div>
+            {(isProcessing || progress > 0) && (
+              <div className="progress-box">
+                <CircularProgressbar
+                  value={progress}
+                  text={`${progress}%`}
+                  styles={buildStyles({
+                    textSize: '26px',
+                    pathColor: '#1d4ed8',
+                    textColor: '#181a1f',
+                    trailColor: '#e5e7eb',
+                  })}
+                />
+              </div>
+            )}
           </div>
         </form>
       )}
@@ -252,14 +303,14 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed }) => {
         </div>
       )}
 
-      <div className="workflow-guide">
-        <div className="guide-title">How it works</div>
+      <details className="workflow-guide" open={!hasDocuments}>
+        <summary className="guide-title">How it works</summary>
         <ol className="guide-list">
-          <li>Select a PDF, DOCX, TXT, or image file above.</li>
+          <li>Drop or select a PDF, DOCX, TXT, or image file above.</li>
           <li>Click <strong>Analyze Document</strong> to parse text and run Gemini AI.</li>
           <li>Inspect the summary, key takeaways, and extracted text on the right.</li>
         </ol>
-      </div>
+      </details>
     </aside>
   );
 };
