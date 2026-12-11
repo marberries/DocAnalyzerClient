@@ -5,6 +5,7 @@ import {
   getSingleFiles,
   getMultipleFiles,
   deleteSingleFile,
+  deleteMultipleFile,
   reanalyzeSingleFile,
   getHealth,
 } from './data/api';
@@ -119,6 +120,24 @@ function App() {
       }
     } catch (error) {
       alert('Failed to delete record from database.');
+    }
+  };
+
+  const handleDeleteBatch = async (id, e) => {
+    if (e) e.stopPropagation();
+    try {
+      await deleteMultipleFile(id);
+      const targetBatch = multipleFiles.find((b) => b._id === id);
+      setMultipleFiles((prev) => prev.filter((item) => item._id !== id));
+      if (
+        targetBatch &&
+        selectedDoc &&
+        targetBatch.files.some((f) => f.filePath && f.filePath === selectedDoc.filePath)
+      ) {
+        setSelectedDoc(null);
+      }
+    } catch (error) {
+      alert("Failed to delete batch collection from database.");
     }
   };
 
@@ -495,10 +514,22 @@ function App() {
                           </span>
                           <h3 className="doc-filename">{batch.title}</h3>
                         </div>
-                        <span className="archive-meta">
-                          {formatDate(batch.createdAt)}
-                        </span>
+                        <div className="archive-row-actions">
+                          <span className="archive-meta">
+                            {formatDate(batch.createdAt)}
+                          </span>
+                          <button
+                            type="button"
+                            className="btn-delete"
+                            onClick={(e) => handleDeleteBatch(batch._id, e)}
+                          >
+                            Delete Batch
+                          </button>
+                        </div>
                       </div>
+                      {batch.batchSummary && (
+                        <p className="field-hint">{batch.batchSummary}</p>
+                      )}
 
                       <table className="batch-table">
                         <thead>
