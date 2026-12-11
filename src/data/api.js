@@ -1,4 +1,10 @@
+/**
+ * HTTP client layer for communicating with the DocAnalyzerMERN REST API.
+ * All requests are proxied to localhost:5001 in development via setupProxy.js.
+ */
 import axios from 'axios';
+
+axios.defaults.timeout = 60000;
 
 const apiUrl = '/api/';
 
