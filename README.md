@@ -102,3 +102,9 @@ CI=true npm test
 # Build optimized production bundle into build/
 npm run build
 ```
+
+---
+
+## User Guide
+
+Step-by-step startup and interface workflow instructions are available in [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
