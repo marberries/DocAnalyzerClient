@@ -1,6 +1,6 @@
 {
-  "name": "doc-analyzer-client",
-  "version": "0.1.0",
+  "name": "docanalyzer-client",
+  "version": "1.1.0",
   "private": true,
   "engines": {
     "node": ">=20"
@@ -41,5 +41,7 @@
       "last 1 firefox version",
       "last 1 safari version"
     ]
-  }
+  },
+  "description": "React 19 full-stack document parsing and Gemini AI metadata registry client.",
+  "license": "MIT"
 }
