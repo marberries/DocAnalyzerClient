@@ -2,6 +2,17 @@
 
 All notable changes to the React frontend client are documented in this file.
 
+## [1.2.0] - 2026-12-12
+
+### Added
+- Drag-and-drop file upload zones for single and batch document modes.
+- On-demand full-text fetching (`GET /api/singleFile/:id`) paired with compact archive listing (`?compact=true`).
+- One-click `Copy Text` action with confirmation state and `/` search shortcut.
+
+### Changed
+- Styled `Re-analyze with AI` as a secondary outline button for already AI-verified documents.
+- Hid the idle 0% progress circle until an upload begins and made the workflow guide collapsible.
+
 ## [1.1.0] - 2026-12-11
 
 ### Added

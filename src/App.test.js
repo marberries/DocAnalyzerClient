@@ -4,6 +4,7 @@ import * as api from './data/api';
 
 jest.mock('./data/api', () => ({
   getSingleFiles: jest.fn(),
+  getSingleFileById: jest.fn(),
   getMultipleFiles: jest.fn(),
   singleFileUpload: jest.fn(),
   multipleFilesUpload: jest.fn(),
@@ -38,9 +39,20 @@ beforeEach(() => {
       fileSize: '1.8 KB',
       summary: 'Monthly cloud invoice.',
       keywords: ['invoice', 'billing'],
-      aiAnalyzed: true,
+      aiAnalyzed: false,
     },
   ]);
+  api.getSingleFileById.mockResolvedValue({
+    _id: 'doc-1',
+    fileName: 'contract_sample.txt',
+    category: 'Legal / Contract',
+    wordCount: 120,
+    fileSize: '2.4 KB',
+    summary: 'Service agreement terms.',
+    keywords: ['contract', 'agreement'],
+    extractedText: 'Full legal service agreement clauses.',
+    aiAnalyzed: true,
+  });
   api.getMultipleFiles.mockResolvedValue([
     {
       _id: 'batch-1',
@@ -58,14 +70,15 @@ beforeEach(() => {
   ]);
 });
 
-test('renders the upload panel and filters documents by search query', async () => {
+test('lazy-loads full document text and filters archive by search query', async () => {
   render(<App />);
 
   expect(await screen.findByText('Upload & Analyze')).toBeInTheDocument();
-  expect((await screen.findAllByText('contract_sample.txt')).length).toBeGreaterThan(0);
-  expect(screen.getByText('invoice.txt')).toBeInTheDocument();
+  expect(await screen.findByText('Full legal service agreement clauses.')).toBeInTheDocument();
+  expect(api.getSingleFileById).toHaveBeenCalledWith('doc-1');
+  expect(screen.getByText('Copy Text')).toBeEnabled();
 
-  fireEvent.change(screen.getByPlaceholderText('Search archive...'), {
+  fireEvent.change(screen.getByPlaceholderText('Search archive... (press /)'), {
     target: { value: 'invoice' },
   });
 
