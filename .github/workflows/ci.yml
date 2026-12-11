@@ -1,21 +1,20 @@
-name: CI
+name: Client CI
 
 on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
 
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
+          node-version: "20"
+          cache: "npm"
       - run: npm ci
-      - run: npm test -- --watchAll=false
-        env:
-          CI: true
-      - run: npm run build
+      - run: CI=true npm test
+      - run: CI=true npm run build
