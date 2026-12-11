@@ -3,6 +3,8 @@ import { singleFileUpload, multipleFilesUpload } from '../data/api';
 import { CircularProgressbar, buildStyles } from 'react-circular-progressbar';
 import 'react-circular-progressbar/dist/styles.css';
 
+const ACCEPTED_EXTENSIONS = ".pdf,.docx,.txt,.md,.csv,.json,.png,.jpg,.jpeg";
+
 const readServerError = (err) => {
   const data = err && err.response ? err.response.data : null;
   if (typeof data === 'string' && data.trim()) return data;
@@ -67,6 +69,10 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed }) => {
       return;
     }
     const count = multipleFiles.length;
+    if (count > 20) {
+      setFeedback({ type: "error", text: "Maximum 20 files allowed per batch." });
+      return;
+    }
     try {
       setIsProcessing(true);
       setFeedback({ type: 'info', text: `Processing ${count} documents...` });
@@ -142,6 +148,7 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed }) => {
             <input
               id="single-file-input"
               type="file"
+              accept={ACCEPTED_EXTENSIONS}
               className="hidden-file-input"
               disabled={isProcessing}
               onChange={(e) => {
@@ -203,6 +210,7 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed }) => {
             <input
               id="multi-file-input"
               type="file"
+              accept={ACCEPTED_EXTENSIONS}
               className="hidden-file-input"
               multiple
               disabled={isProcessing}
