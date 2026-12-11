@@ -28,7 +28,16 @@ export const reanalyzeSingleFile = async (id) => {
 
 export const getSingleFiles = async (params = {}) => {
   try {
-    const { data } = await axios.get(apiUrl + 'getSingleFiles', { params });
+    const { data } = await axios.get(apiUrl + 'getSingleFiles', { params: { compact: true, ...params } });
+    return data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const getSingleFileById = async (id) => {
+  try {
+    const { data } = await axios.get(apiUrl + 'singleFile/' + id);
     return data;
   } catch (error) {
     throw error;
