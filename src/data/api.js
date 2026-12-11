@@ -20,9 +20,9 @@ export const reanalyzeSingleFile = async (id) => {
   }
 };
 
-export const getSingleFiles = async () => {
+export const getSingleFiles = async (params = {}) => {
   try {
-    const { data } = await axios.get(apiUrl + 'getSingleFiles');
+    const { data } = await axios.get(apiUrl + 'getSingleFiles', { params });
     return data;
   } catch (error) {
     throw error;
@@ -54,6 +54,20 @@ export const deleteSingleFile = async (id) => {
   } catch (error) {
     throw error;
   }
+};
+
+export const deleteMultipleFile = async (id) => {
+  try {
+    const { data } = await axios.delete(apiUrl + 'multipleFiles/' + id);
+    return data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const getStats = async () => {
+  const { data } = await axios.get(apiUrl + 'stats');
+  return data;
 };
 
 export const getHealth = async () => {
