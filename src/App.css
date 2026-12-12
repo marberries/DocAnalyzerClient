@@ -820,3 +820,5 @@ body {
   font-size: 12px;
   margin-bottom: 14px;
 }
+
+.drop-zone--active{border-color:#1d4ed8;background:#eff6ff}.box-header-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.btn-copy{padding:3px 9px;font-size:11.5px;font-weight:600;color:#334155;background:#fff;border:1px solid #cbd5e1;border-radius:4px;cursor:pointer}.btn-copy:disabled{opacity:.5;cursor:not-allowed}summary.guide-title{cursor:pointer;user-select:none}

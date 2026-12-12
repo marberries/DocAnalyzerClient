@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 import FileUploadScreen from './screens/FileUploadScreen';
 import {
-  getSingleFiles,
+  getSingleFiles, getSingleFileById,
   getMultipleFiles,
   deleteSingleFile,
   deleteMultipleFile,
@@ -30,6 +30,11 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [isReanalyzing, setIsReanalyzing] = useState(false);
   const [health, setHealth] = useState(null);
+  const [isLoadingText, setIsLoadingText] = useState(false);
+  const [copiedText, setCopiedText] = useState(false);
+  const searchInputRef = useRef(null);
+  const selectDocument = async (d) => { setCopiedText(false); setSelectedDoc(d); if (!d || !d._id || d.extractedText !== undefined) return; try { setIsLoadingText(true); const f = await getSingleFileById(d._id); if (f) { setSelectedDoc(p => p && p._id === f._id ? f : p); setSingleFiles(p => p.map(x => x._id === f._id ? f : x)); } } catch (e) {} finally { setIsLoadingText(false); } };
+  const handleCopyText = async () => { if (!selectedDoc?.extractedText) return; try { await navigator.clipboard?.writeText(selectedDoc.extractedText); setCopiedText(true); setTimeout(() => setCopiedText(false), 2000); } catch (e) {} };
 
   const loadAllData = async (autoSelectFirst = false) => {
     try {
@@ -41,7 +46,7 @@ function App() {
       setMultipleFiles(batches);
       setApiConnected(true);
       if (autoSelectFirst && singles.length > 0) {
-        setSelectedDoc(singles[0]);
+        selectDocument(singles[0]);
       }
     } catch (error) {
       setApiConnected(false);
@@ -52,7 +57,9 @@ function App() {
 
   useEffect(() => {
     loadAllData(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => { const h = (e) => { if (e.key === '/' && !['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)) { e.preventDefault(); setActiveTab('single'); searchInputRef.current?.focus(); } }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, []);
 
   useEffect(() => {
     let active = true;
@@ -116,7 +123,7 @@ function App() {
       const updated = singleFiles.filter((item) => item._id !== id);
       setSingleFiles(updated);
       if (selectedDoc && selectedDoc._id === id) {
-        setSelectedDoc(updated.length > 0 ? updated[0] : null);
+        if (updated.length > 0) selectDocument(updated[0]); else setSelectedDoc(null);
       }
     } catch (error) {
       alert('Failed to delete record from database.');
@@ -235,7 +242,7 @@ function App() {
       </header>
 
       <main className="workspace">
-        <FileUploadScreen onBatchAnalyzed={handleBatchAnalyzed} onSingleAnalyzed={handleSingleAnalyzed}/>
+        <FileUploadScreen onBatchAnalyzed={handleBatchAnalyzed} onSingleAnalyzed={handleSingleAnalyzed} hasDocuments={singleFiles.length > 0} />
 
         <div className="content-column">
           <section className="result-spotlight">
@@ -268,7 +275,7 @@ function App() {
                   {selectedDoc._id && (
                     <button
                       type="button"
-                      className="btn-reanalyze"
+                      className={selectedDoc.aiAnalyzed ? 'btn-outline' : 'btn-reanalyze'}
                       disabled={isReanalyzing}
                       onClick={handleReanalyze}
                     >
@@ -366,13 +373,7 @@ function App() {
                   </div>
 
                   <div className="analysis-block">
-                    <span className="box-label">
-                      Extracted Document Text (Readable View)
-                    </span>
-                    <div className="extracted-text-box">
-                      {selectedDoc.extractedText ||
-                        'No plain text content was extracted from this file.'}
-                    </div>
+                    <div className="box-header-row"><span className="box-label" style={{marginBottom:0}}>Extracted Document Text (Readable View)</span><button type="button" className="btn-copy" disabled={!selectedDoc.extractedText||isLoadingText} onClick={handleCopyText}>{copiedText?'Copied!':'Copy Text'}</button></div><div className="extracted-text-box">{isLoadingText?'Loading full document text...':selectedDoc.extractedText||'No plain text content was extracted from this file.'}</div>
                   </div>
                 </div>
               </div>
@@ -406,7 +407,7 @@ function App() {
                   <input
                     type="text"
                     className="search-input"
-                    placeholder="Search archive..."
+                    ref={searchInputRef} placeholder="Search archive... (press /)"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
@@ -457,7 +458,7 @@ function App() {
                           className={`archive-row ${
                             isSelected ? 'selected-row' : ''
                           }`}
-                          onClick={() => setSelectedDoc(file)}
+                          onClick={() => selectDocument(file)}
                         >
                           <div className="archive-row-main">
                             <span className={getCategoryClass(file.category)}>
@@ -477,7 +478,7 @@ function App() {
                               className="btn-inspect"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setSelectedDoc(file);
+                                selectDocument(file);
                               }}
                             >
                               {isSelected ? 'Viewing' : 'Inspect'}
@@ -546,7 +547,7 @@ function App() {
                             <tr
                               key={idx}
                               className="clickable-tr"
-                              onClick={() => setSelectedDoc(item)}
+                              onClick={() => selectDocument(item)}
                             >
                               <td className="mono-cell">{item.fileName}</td>
                               <td>{item.category}</td>
@@ -558,7 +559,7 @@ function App() {
                                   className="btn-inspect"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    setSelectedDoc(item);
+                                    selectDocument(item);
                                   }}
                                 >
                                   Inspect
