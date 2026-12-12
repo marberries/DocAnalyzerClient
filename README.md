@@ -108,3 +108,9 @@ npm run build
 ## User Guide
 
 Step-by-step startup and interface workflow instructions are available in [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
+
+## v1.2.0 Highlights
+
+- **Drag-and-Drop Upload:** Single and batch drop zones support native file drag-and-drop alongside file picker browsing.
+- **Compact Archive & On-Demand Text:** Fetches lightweight archive metadata via `GET /api/getSingleFiles?compact=true` and loads full `extractedText` via `GET /api/singleFile/:id` on selection.
+- **Productivity Controls:** One-click `Copy Text` button with confirmation state, `/` keyboard shortcut to focus search, and secondary outline styling for `Re-analyze with AI` on verified documents.
