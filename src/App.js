@@ -2,12 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 import FileUploadScreen from './screens/FileUploadScreen';
 import {
-  getSingleFiles, getSingleFileById,
+  getSingleFiles,
+  getSingleFileById,
   getMultipleFiles,
   deleteSingleFile,
   deleteMultipleFile,
   reanalyzeSingleFile,
-  getHealth,
 } from './data/api';
 
 const CATEGORIES = [
@@ -26,15 +26,76 @@ function App() {
   const [activeTab, setActiveTab] = useState('single');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
   const [apiConnected, setApiConnected] = useState(true);
   const [loading, setLoading] = useState(true);
   const [isReanalyzing, setIsReanalyzing] = useState(false);
-  const [health, setHealth] = useState(null);
   const [isLoadingText, setIsLoadingText] = useState(false);
   const [copiedText, setCopiedText] = useState(false);
   const searchInputRef = useRef(null);
-  const selectDocument = async (d) => { setCopiedText(false); setSelectedDoc(d); if (!d || !d._id || d.extractedText !== undefined) return; try { setIsLoadingText(true); const f = await getSingleFileById(d._id); if (f) { setSelectedDoc(p => p && p._id === f._id ? f : p); setSingleFiles(p => p.map(x => x._id === f._id ? f : x)); } } catch (e) {} finally { setIsLoadingText(false); } };
-  const handleCopyText = async () => { if (!selectedDoc?.extractedText) return; try { await navigator.clipboard?.writeText(selectedDoc.extractedText); setCopiedText(true); setTimeout(() => setCopiedText(false), 2000); } catch (e) {} };
+
+  const selectDocument = async (doc) => {
+    setCopiedText(false);
+    setSelectedDoc(doc);
+    if (!doc || !doc._id || doc.extractedText !== undefined) return;
+    try {
+      setIsLoadingText(true);
+      const fullDoc = await getSingleFileById(doc._id);
+      if (fullDoc) {
+        setSelectedDoc((prev) => (prev && prev._id === fullDoc._id ? fullDoc : prev));
+        setSingleFiles((prev) =>
+          prev.map((item) => (item._id === fullDoc._id ? fullDoc : item))
+        );
+      }
+    } catch (error) {
+      // Keep metadata view if full text fetch fails
+    } finally {
+      setIsLoadingText(false);
+    }
+  };
+
+  const handleCopyText = async () => {
+    if (!selectedDoc || !selectedDoc.extractedText) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(selectedDoc.extractedText);
+        setCopiedText(true);
+        setTimeout(() => setCopiedText(false), 2000);
+      }
+    } catch (error) {
+      // Ignore clipboard permission errors
+    }
+  };
+
+  const handleExportReport = () => {
+    if (!selectedDoc) return;
+    const lines = [
+      `Document: ${selectedDoc.fileName || 'Untitled'}`,
+      `Category: ${selectedDoc.category || 'General Document'}`,
+      `Size: ${selectedDoc.fileSize || '—'} | Words: ${selectedDoc.wordCount || 0}`,
+      '',
+      'SUMMARY',
+      selectedDoc.summary || 'No summary available.',
+      '',
+    ];
+    if (selectedDoc.keyFindings && selectedDoc.keyFindings.length > 0) {
+      lines.push('KEY TAKEAWAYS');
+      selectedDoc.keyFindings.forEach((item, idx) => lines.push(`${idx + 1}. ${item}`));
+      lines.push('');
+    }
+    if (selectedDoc.extractedText) {
+      lines.push('DOCUMENT TEXT');
+      lines.push(selectedDoc.extractedText);
+    }
+    const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const baseName = (selectedDoc.fileName || 'document').replace(/\.[^/.]+$/, '');
+    link.href = url;
+    link.download = `${baseName}-report.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   const loadAllData = async (autoSelectFirst = false) => {
     try {
@@ -59,26 +120,20 @@ function App() {
     loadAllData(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => { const h = (e) => { if (e.key === '/' && !['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)) { e.preventDefault(); setActiveTab('single'); searchInputRef.current?.focus(); } }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, []);
 
   useEffect(() => {
-    let active = true;
-
-    const loadHealth = async () => {
-      try {
-        const data = await getHealth();
-        if (active) setHealth(data);
-      } catch (error) {
-        if (active) setHealth(null);
+    const handleKeyDown = (e) => {
+      if (
+        e.key === '/' &&
+        !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
+      ) {
+        e.preventDefault();
+        setActiveTab('single');
+        if (searchInputRef.current) searchInputRef.current.focus();
       }
     };
-
-    loadHealth();
-    const timer = setInterval(loadHealth, 30000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   const handleSingleAnalyzed = (newDoc) => {
@@ -110,7 +165,7 @@ function App() {
       const data = error && error.response ? error.response.data : null;
       const message =
         (typeof data === 'string' && data) || (data && data.error) || error.message;
-      alert(`Failed to run AI analysis: ${message}`);
+      alert(`Analysis failed: ${message}`);
     } finally {
       setIsReanalyzing(false);
     }
@@ -123,10 +178,11 @@ function App() {
       const updated = singleFiles.filter((item) => item._id !== id);
       setSingleFiles(updated);
       if (selectedDoc && selectedDoc._id === id) {
-        if (updated.length > 0) selectDocument(updated[0]); else setSelectedDoc(null);
+        if (updated.length > 0) selectDocument(updated[0]);
+        else setSelectedDoc(null);
       }
     } catch (error) {
-      alert('Failed to delete record from database.');
+      alert('Failed to delete document.');
     }
   };
 
@@ -144,22 +200,7 @@ function App() {
         setSelectedDoc(null);
       }
     } catch (error) {
-      alert("Failed to delete batch collection from database.");
-    }
-  };
-
-  const getCategoryClass = (category) => {
-    switch (category) {
-      case 'Legal / Contract':
-        return 'badge badge-legal';
-      case 'Financial Report':
-        return 'badge badge-finance';
-      case 'Academic / Research':
-        return 'badge badge-academic';
-      case 'Technical Documentation':
-        return 'badge badge-tech';
-      default:
-        return 'badge badge-general';
+      alert('Failed to delete batch collection.');
     }
   };
 
@@ -170,103 +211,73 @@ function App() {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
     });
   };
 
-  const filteredSingleFiles = singleFiles.filter((file) => {
-    const matchesCategory =
-      selectedCategory === 'All' || file.category === selectedCategory;
-    const q = searchQuery.toLowerCase().trim();
-    const matchesQuery =
-      !q ||
-      (file.fileName && file.fileName.toLowerCase().includes(q)) ||
-      (file.summary && file.summary.toLowerCase().includes(q)) ||
-      (file.keywords && file.keywords.some((kw) => kw.toLowerCase().includes(q)));
-    return matchesCategory && matchesQuery;
-  });
+  const filteredSingleFiles = singleFiles
+    .filter((file) => {
+      const matchesCategory =
+        selectedCategory === 'All' || file.category === selectedCategory;
+      const q = searchQuery.toLowerCase().trim();
+      const matchesQuery =
+        !q ||
+        (file.fileName && file.fileName.toLowerCase().includes(q)) ||
+        (file.summary && file.summary.toLowerCase().includes(q)) ||
+        (file.keywords && file.keywords.some((kw) => kw.toLowerCase().includes(q)));
+      return matchesCategory && matchesQuery;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'words') return (b.wordCount || 0) - (a.wordCount || 0);
+      if (sortBy === 'name') return (a.fileName || '').localeCompare(b.fileName || '');
+      return 0;
+    });
 
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand-block">
+            <span className="brand-mark" aria-hidden="true">D</span>
             <h1 className="brand-title">DocAnalyzer</h1>
-            <span className="brand-sep">/</span>
-            <span className="brand-subtitle">
-              Intelligent Document Parsing & Metadata Registry
-            </span>
           </div>
 
           <div className="topbar-meta">
             <span className="meta-counter">
-              Database: <strong>{singleFiles.length}</strong> docs ·{' '}
-              <strong>{multipleFiles.length}</strong> batches
+              {singleFiles.length} {singleFiles.length === 1 ? 'document' : 'documents'} ·{' '}
+              {multipleFiles.length} {multipleFiles.length === 1 ? 'batch' : 'batches'}
             </span>
-            <span
-              className={`connection-pill ${
-                apiConnected ? 'pill-online' : 'pill-offline'
-              }`}
-            >
-              <span className="dot" />
-              {apiConnected ? 'Backend :5001 Online' : 'Backend Offline'}
-            </span>
-            {health && (
-              <span
-                className={`connection-pill ${
-                  health.database === 'connected' ? 'pill-online' : 'pill-offline'
-                }`}
-              >
-                <span className="dot" />
-                DB: {health.database}
-              </span>
-            )}
-            {health && (
-              <span
-                className={`connection-pill ${
-                  health.aiKeyValid ? 'pill-online' : 'pill-offline'
-                }`}
-              >
-                <span className="dot" />
-                AI:{' '}
-                {health.aiKeyValid
-                  ? 'ready'
-                  : health.aiConfigured
-                  ? 'key invalid'
-                  : 'not configured'}
-              </span>
+            {!apiConnected && (
+              <span className="connection-alert">Server offline</span>
             )}
           </div>
         </div>
       </header>
 
       <main className="workspace">
-        <FileUploadScreen onBatchAnalyzed={handleBatchAnalyzed} onSingleAnalyzed={handleSingleAnalyzed} hasDocuments={singleFiles.length > 0} />
+        <FileUploadScreen
+          onBatchAnalyzed={handleBatchAnalyzed}
+          onSingleAnalyzed={handleSingleAnalyzed}
+        />
 
         <div className="content-column">
           <section className="result-spotlight">
             <div className="spotlight-header">
-              <div>
-                <div className="step-badge">STEP 2 · ANALYSIS OUTPUT</div>
+              <div className="spotlight-heading-group">
                 {selectedDoc ? (
-                  <div className="spotlight-title-row">
+                  <>
                     <h2 className="spotlight-title">{selectedDoc.fileName}</h2>
-                    <span className={getCategoryClass(selectedDoc.category)}>
-                      {selectedDoc.category || 'General Document'}
-                    </span>
-                    <span
-                      className={`ai-pill ${
-                        selectedDoc.aiAnalyzed ? 'ai-yes' : 'ai-no'
-                      }`}
-                    >
-                      {selectedDoc.aiAnalyzed
-                        ? 'Gemini AI Verified'
-                        : 'Local Text Parser'}
-                    </span>
-                  </div>
+                    <div className="doc-meta-line">
+                      <span>{selectedDoc.category || 'General Document'}</span>
+                      <span className="meta-sep">·</span>
+                      <span>{selectedDoc.fileSize || '—'}</span>
+                      <span className="meta-sep">·</span>
+                      <span>{selectedDoc.wordCount || 0} words</span>
+                      <span className="meta-sep">·</span>
+                      <span>{formatDate(selectedDoc.createdAt)}</span>
+                    </div>
+                  </>
                 ) : (
-                  <h2 className="spotlight-title">No Document Selected Yet</h2>
+                  <h2 className="spotlight-title">Select a document</h2>
                 )}
               </div>
 
@@ -275,13 +286,20 @@ function App() {
                   {selectedDoc._id && (
                     <button
                       type="button"
-                      className={selectedDoc.aiAnalyzed ? 'btn-outline' : 'btn-reanalyze'}
+                      className="btn-outline"
                       disabled={isReanalyzing}
                       onClick={handleReanalyze}
                     >
-                      {isReanalyzing ? 'Running AI...' : 'Re-analyze with AI'}
+                      {isReanalyzing ? 'Analyzing...' : 'Re-analyze'}
                     </button>
                   )}
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={handleExportReport}
+                  >
+                    Export .txt
+                  </button>
                   {selectedDoc.filePath && (
                     <a
                       href={`/${selectedDoc.filePath}`}
@@ -289,7 +307,7 @@ function App() {
                       rel="noreferrer"
                       className="btn-outline"
                     >
-                      Download / Open Original
+                      Open Original
                     </a>
                   )}
                 </div>
@@ -297,83 +315,69 @@ function App() {
             </div>
 
             {selectedDoc && !selectedDoc.aiAnalyzed && selectedDoc.aiError && (
-              <div className="ai-diagnostic-bar">
-                <strong>AI Status Notice:</strong> {selectedDoc.aiError}
-              </div>
+              <div className="ai-diagnostic-bar">{selectedDoc.aiError}</div>
             )}
 
             {!selectedDoc ? (
               <div className="empty-spotlight">
-                Upload a document on the left panel or click any item in the archive below to view its structured analysis here.
+                Upload a file on the left or choose an existing document from the archive below.
               </div>
             ) : (
               <div className="spotlight-body">
-                <div className="metrics-strip">
-                  <div className="metric-item">
-                    <span className="metric-label">Word Count</span>
-                    <span className="metric-value">
-                      {selectedDoc.wordCount || 0}
-                    </span>
-                  </div>
-                  <div className="metric-item">
-                    <span className="metric-label">File Size</span>
-                    <span className="metric-value">{selectedDoc.fileSize}</span>
-                  </div>
-                  <div className="metric-item">
-                    <span className="metric-label">Keywords Found</span>
-                    <span className="metric-value">
-                      {selectedDoc.keywords ? selectedDoc.keywords.length : 0}
-                    </span>
-                  </div>
-                  <div className="metric-item">
-                    <span className="metric-label">Processed At</span>
-                    <span className="metric-value">
-                      {formatDate(selectedDoc.createdAt)}
-                    </span>
-                  </div>
-                </div>
-
                 <div className="analysis-grid">
                   <div className="analysis-block">
-                    <span className="box-label">Executive Summary (English)</span>
+                    <span className="box-label">Summary</span>
                     <p className="summary-paragraph">
                       {selectedDoc.summary || 'No summary generated.'}
                     </p>
 
-                    {selectedDoc.keyFindings &&
-                      selectedDoc.keyFindings.length > 0 && (
-                        <>
-                          <span className="box-label findings-heading">
-                            Key Takeaways
-                          </span>
-                          <ul className="findings-list">
-                            {selectedDoc.keyFindings.map((item, idx) => (
-                              <li key={idx}>{item}</li>
-                            ))}
-                          </ul>
-                        </>
-                      )}
-
-                    {selectedDoc.keywords &&
-                      selectedDoc.keywords.length > 0 && (
-                        <div className="keyword-row">
-                          <span className="kw-prefix">Extracted Tags:</span>
-                          {selectedDoc.keywords.map((kw, idx) => (
-                            <button
-                              key={idx}
-                              type="button"
-                              className="kw-tag"
-                              onClick={() => setSearchQuery(kw)}
-                            >
-                              {kw}
-                            </button>
+                    {selectedDoc.keyFindings && selectedDoc.keyFindings.length > 0 && (
+                      <>
+                        <span className="box-label findings-heading">
+                          Key Takeaways
+                        </span>
+                        <ul className="findings-list">
+                          {selectedDoc.keyFindings.map((item, idx) => (
+                            <li key={idx}>{item}</li>
                           ))}
-                        </div>
-                      )}
+                        </ul>
+                      </>
+                    )}
+
+                    {selectedDoc.keywords && selectedDoc.keywords.length > 0 && (
+                      <div className="keyword-row">
+                        {selectedDoc.keywords.map((kw, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            className="kw-tag"
+                            onClick={() => setSearchQuery(kw)}
+                          >
+                            {kw}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div className="analysis-block">
-                    <div className="box-header-row"><span className="box-label" style={{marginBottom:0}}>Extracted Document Text (Readable View)</span><button type="button" className="btn-copy" disabled={!selectedDoc.extractedText||isLoadingText} onClick={handleCopyText}>{copiedText?'Copied!':'Copy Text'}</button></div><div className="extracted-text-box">{isLoadingText?'Loading full document text...':selectedDoc.extractedText||'No plain text content was extracted from this file.'}</div>
+                    <div className="box-header-row">
+                      <span className="box-label">Document Text</span>
+                      <button
+                        type="button"
+                        className="btn-copy"
+                        disabled={!selectedDoc.extractedText || isLoadingText}
+                        onClick={handleCopyText}
+                      >
+                        {copiedText ? 'Copied' : 'Copy Text'}
+                      </button>
+                    </div>
+                    <div className="extracted-text-box">
+                      {isLoadingText
+                        ? 'Loading text...'
+                        : selectedDoc.extractedText ||
+                          'No plain text content extracted.'}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -381,7 +385,6 @@ function App() {
           </section>
 
           <section className="registry-panel">
-            <div className="step-badge">STEP 3 · INDEXED ARCHIVE</div>
             <div className="registry-toolbar">
               <div className="view-tabs">
                 <button
@@ -389,16 +392,14 @@ function App() {
                   className={`tab-btn ${activeTab === 'single' ? 'active' : ''}`}
                   onClick={() => setActiveTab('single')}
                 >
-                  Single Documents ({singleFiles.length})
+                  Documents ({singleFiles.length})
                 </button>
                 <button
                   type="button"
-                  className={`tab-btn ${
-                    activeTab === 'multiple' ? 'active' : ''
-                  }`}
+                  className={`tab-btn ${activeTab === 'multiple' ? 'active' : ''}`}
                   onClick={() => setActiveTab('multiple')}
                 >
-                  Batch Collections ({multipleFiles.length})
+                  Batches ({multipleFiles.length})
                 </button>
               </div>
 
@@ -407,7 +408,8 @@ function App() {
                   <input
                     type="text"
                     className="search-input"
-                    ref={searchInputRef} placeholder="Search archive... (press /)"
+                    ref={searchInputRef}
+                    placeholder="Search documents... (/)"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
@@ -417,9 +419,19 @@ function App() {
                       className="clear-search"
                       onClick={() => setSearchQuery('')}
                     >
-                      Reset
+                      Clear
                     </button>
                   )}
+                  <select
+                    aria-label="Sort documents"
+                    className="sort-select"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                  >
+                    <option value="newest">Newest</option>
+                    <option value="words">Word count</option>
+                    <option value="name">Name A–Z</option>
+                  </select>
                 </div>
               )}
             </div>
@@ -442,16 +454,13 @@ function App() {
                 </div>
 
                 {loading ? (
-                  <div className="empty-state">Loading records...</div>
+                  <div className="empty-state">Loading documents...</div>
                 ) : filteredSingleFiles.length === 0 ? (
-                  <div className="empty-state">
-                    No documents found for this filter.
-                  </div>
+                  <div className="empty-state">No matching documents.</div>
                 ) : (
                   <div className="archive-list">
                     {filteredSingleFiles.map((file) => {
-                      const isSelected =
-                        selectedDoc && selectedDoc._id === file._id;
+                      const isSelected = selectedDoc && selectedDoc._id === file._id;
                       return (
                         <div
                           key={file._id}
@@ -461,11 +470,9 @@ function App() {
                           onClick={() => selectDocument(file)}
                         >
                           <div className="archive-row-main">
-                            <span className={getCategoryClass(file.category)}>
+                            <span className="archive-filename">{file.fileName}</span>
+                            <span className="archive-category">
                               {file.category || 'General Document'}
-                            </span>
-                            <span className="archive-filename">
-                              {file.fileName}
                             </span>
                             <span className="archive-meta">
                               {file.wordCount || 0} words · {file.fileSize}
@@ -473,16 +480,6 @@ function App() {
                           </div>
 
                           <div className="archive-row-actions">
-                            <button
-                              type="button"
-                              className="btn-inspect"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                selectDocument(file);
-                              }}
-                            >
-                              {isSelected ? 'Viewing' : 'Inspect'}
-                            </button>
                             <button
                               type="button"
                               className="btn-delete"
@@ -502,23 +499,18 @@ function App() {
             {activeTab === 'multiple' && (
               <div className="archive-list">
                 {multipleFiles.length === 0 ? (
-                  <div className="empty-state">
-                    No batch collections indexed yet.
-                  </div>
+                  <div className="empty-state">No batch collections yet.</div>
                 ) : (
                   multipleFiles.map((batch) => (
                     <div key={batch._id} className="doc-card">
                       <div className="doc-card-top">
                         <div className="doc-title-row">
-                          <span className="badge badge-tech">
-                            {batch.files.length} files
-                          </span>
                           <h3 className="doc-filename">{batch.title}</h3>
+                          <span className="archive-meta">
+                            {batch.files.length} files · {formatDate(batch.createdAt)}
+                          </span>
                         </div>
                         <div className="archive-row-actions">
-                          <span className="archive-meta">
-                            {formatDate(batch.createdAt)}
-                          </span>
                           <button
                             type="button"
                             className="btn-delete"
@@ -539,7 +531,6 @@ function App() {
                             <th>Category</th>
                             <th>Words</th>
                             <th>Size</th>
-                            <th>Inspect</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -553,18 +544,6 @@ function App() {
                               <td>{item.category}</td>
                               <td className="mono-cell">{item.wordCount}</td>
                               <td className="mono-cell">{item.fileSize}</td>
-                              <td>
-                                <button
-                                  type="button"
-                                  className="btn-inspect"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    selectDocument(item);
-                                  }}
-                                >
-                                  Inspect
-                                </button>
-                              </td>
                             </tr>
                           ))}
                         </tbody>
@@ -577,11 +556,6 @@ function App() {
           </section>
         </div>
       </main>
-
-      <footer className="app-footer">
-        <span>DocAnalyzer MERN Client · Full-Stack Document Analysis System</span>
-        <span>API Proxy: /api → http://localhost:5001</span>
-      </footer>
     </div>
   );
 }

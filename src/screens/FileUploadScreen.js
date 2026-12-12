@@ -3,7 +3,7 @@ import { singleFileUpload, multipleFilesUpload } from '../data/api';
 import { CircularProgressbar, buildStyles } from 'react-circular-progressbar';
 import 'react-circular-progressbar/dist/styles.css';
 
-const ACCEPTED_EXTENSIONS = ".pdf,.docx,.txt,.md,.csv,.json,.png,.jpg,.jpeg";
+const ACCEPTED_EXTENSIONS = '.pdf,.docx,.txt,.md,.csv,.json,.png,.jpg,.jpeg';
 
 const readServerError = (err) => {
   const data = err && err.response ? err.response.data : null;
@@ -13,7 +13,7 @@ const readServerError = (err) => {
   return 'Unknown error';
 };
 
-const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed, hasDocuments = false }) => {
+const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed }) => {
   const [mode, setMode] = useState('single');
   const [singleFile, setSingleFile] = useState(null);
   const [multipleFiles, setMultipleFiles] = useState([]);
@@ -70,12 +70,12 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed, hasDocuments = fa
   const handleSingleSubmit = async (e) => {
     e.preventDefault();
     if (!singleFile) {
-      setFeedback({ type: 'error', text: 'Choose a file first (PDF, DOCX, TXT, MD, or Image).' });
+      setFeedback({ type: 'error', text: 'Select a file to analyze.' });
       return;
     }
     try {
       setIsProcessing(true);
-      setFeedback({ type: 'info', text: 'Extracting text and generating AI summary...' });
+      setFeedback({ type: 'info', text: 'Analyzing document...' });
       const formData = new FormData();
       formData.append('file', singleFile);
 
@@ -84,13 +84,13 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed, hasDocuments = fa
       setSingleFile(null);
       const input = document.getElementById('single-file-input');
       if (input) input.value = '';
-      setFeedback({ type: 'success', text: `Analysis complete: "${createdDoc.fileName}"` });
+      setFeedback({ type: 'success', text: `Saved "${createdDoc.fileName}"` });
       if (onSingleAnalyzed) onSingleAnalyzed(createdDoc);
     } catch (err) {
       setProgress(0);
       setFeedback({
         type: 'error',
-        text: `Analysis failed: ${readServerError(err)}`,
+        text: readServerError(err),
       });
     } finally {
       setIsProcessing(false);
@@ -100,19 +100,19 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed, hasDocuments = fa
   const handleBatchSubmit = async (e) => {
     e.preventDefault();
     if (!multipleFiles || multipleFiles.length === 0) {
-      setFeedback({ type: 'error', text: 'Select at least one file for batch analysis.' });
+      setFeedback({ type: 'error', text: 'Select at least one file.' });
       return;
     }
     const count = multipleFiles.length;
     if (count > 20) {
-      setFeedback({ type: "error", text: "Maximum 20 files allowed per batch." });
+      setFeedback({ type: 'error', text: 'Maximum 20 files per batch.' });
       return;
     }
     try {
       setIsProcessing(true);
-      setFeedback({ type: 'info', text: `Processing ${count} documents...` });
+      setFeedback({ type: 'info', text: `Analyzing ${count} files...` });
       const formData = new FormData();
-      formData.append('title', title.trim() || `Batch Archive (${count} files)`);
+      formData.append('title', title.trim() || `Batch (${count} files)`);
       for (let i = 0; i < count; i++) {
         formData.append('files', multipleFiles[i]);
       }
@@ -123,13 +123,13 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed, hasDocuments = fa
       setTitle('');
       const input = document.getElementById('multi-file-input');
       if (input) input.value = '';
-      setFeedback({ type: 'success', text: `Batch indexed (${count} files).` });
+      setFeedback({ type: 'success', text: `Saved batch (${count} files)` });
       if (onBatchAnalyzed) onBatchAnalyzed(createdBatch);
     } catch (err) {
       setProgress(0);
       setFeedback({
         type: 'error',
-        text: `Batch processing failed: ${readServerError(err)}`,
+        text: readServerError(err),
       });
     } finally {
       setIsProcessing(false);
@@ -138,35 +138,32 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed, hasDocuments = fa
 
   return (
     <aside className="upload-panel">
-      <div className="step-badge">STEP 1 · INPUT DOCUMENT</div>
-      <h2 className="panel-title">Upload & Analyze</h2>
-      <p className="field-hint">
-        Select or drop a document to extract full text, classify topic, and generate structured takeaways.
-      </p>
-
-      <div className="mode-switch">
-        <button
-          type="button"
-          className={`mode-btn ${mode === 'single' ? 'active' : ''}`}
-          onClick={() => {
-            setMode('single');
-            setProgress(0);
-            setFeedback({ type: '', text: '' });
-          }}
-        >
-          Single File
-        </button>
-        <button
-          type="button"
-          className={`mode-btn ${mode === 'batch' ? 'active' : ''}`}
-          onClick={() => {
-            setMode('batch');
-            setProgress(0);
-            setFeedback({ type: '', text: '' });
-          }}
-        >
-          Multiple Files
-        </button>
+      <div className="panel-header-row">
+        <h2 className="panel-title">Upload Document</h2>
+        <div className="mode-switch">
+          <button
+            type="button"
+            className={`mode-btn ${mode === 'single' ? 'active' : ''}`}
+            onClick={() => {
+              setMode('single');
+              setProgress(0);
+              setFeedback({ type: '', text: '' });
+            }}
+          >
+            Single
+          </button>
+          <button
+            type="button"
+            className={`mode-btn ${mode === 'batch' ? 'active' : ''}`}
+            onClick={() => {
+              setMode('batch');
+              setProgress(0);
+              setFeedback({ type: '', text: '' });
+            }}
+          >
+            Batch
+          </button>
+        </div>
       </div>
 
       {mode === 'single' ? (
@@ -179,11 +176,11 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed, hasDocuments = fa
             onDrop={handleDropSingle}
           >
             <span className="drop-title">
-              {singleFile ? singleFile.name : 'Drop file here or click to browse'}
+              {singleFile ? singleFile.name : 'Drop file or browse'}
             </span>
             <span className="drop-sub">
               {singleFile
-                ? `${(singleFile.size / 1024).toFixed(1)} KB · Ready to analyze`
+                ? `${(singleFile.size / 1024).toFixed(1)} KB`
                 : 'PDF, DOCX, TXT, MD, CSV, JSON, PNG, JPG'}
             </span>
             <input
@@ -206,7 +203,7 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed, hasDocuments = fa
               className="btn-primary"
               disabled={isProcessing || !singleFile}
             >
-              {isProcessing ? 'Analyzing...' : 'Analyze Document'}
+              {isProcessing ? 'Analyzing...' : 'Analyze'}
             </button>
             {(isProcessing || progress > 0) && (
               <div className="progress-box">
@@ -215,9 +212,9 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed, hasDocuments = fa
                   text={`${progress}%`}
                   styles={buildStyles({
                     textSize: '26px',
-                    pathColor: '#1d4ed8',
-                    textColor: '#181a1f',
-                    trailColor: '#e5e7eb',
+                    pathColor: '#0f6cbd',
+                    textColor: '#242424',
+                    trailColor: '#edebe9',
                   })}
                 />
               </div>
@@ -227,9 +224,6 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed, hasDocuments = fa
       ) : (
         <form onSubmit={handleBatchSubmit}>
           <div className="form-group">
-            <label htmlFor="batch-title-input" className="field-label">
-              Collection Name
-            </label>
             <input
               id="batch-title-input"
               type="text"
@@ -237,7 +231,7 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed, hasDocuments = fa
               value={title}
               disabled={isProcessing}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Coursework Lab Reports"
+              placeholder="Collection title (optional)"
             />
           </div>
 
@@ -251,11 +245,9 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed, hasDocuments = fa
             <span className="drop-title">
               {multipleFiles.length > 0
                 ? `${multipleFiles.length} file(s) selected`
-                : 'Drop multiple files here or click to browse'}
+                : 'Drop files or browse'}
             </span>
-            <span className="drop-sub">
-              Drag up to 20 files or hold Cmd / Shift to select
-            </span>
+            <span className="drop-sub">Up to 20 files per batch</span>
             <input
               id="multi-file-input"
               type="file"
@@ -277,7 +269,7 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed, hasDocuments = fa
               className="btn-primary"
               disabled={isProcessing || multipleFiles.length === 0}
             >
-              {isProcessing ? 'Processing Batch...' : 'Analyze Batch'}
+              {isProcessing ? 'Analyzing...' : 'Analyze Batch'}
             </button>
             {(isProcessing || progress > 0) && (
               <div className="progress-box">
@@ -286,9 +278,9 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed, hasDocuments = fa
                   text={`${progress}%`}
                   styles={buildStyles({
                     textSize: '26px',
-                    pathColor: '#1d4ed8',
-                    textColor: '#181a1f',
-                    trailColor: '#e5e7eb',
+                    pathColor: '#0f6cbd',
+                    textColor: '#242424',
+                    trailColor: '#edebe9',
                   })}
                 />
               </div>
@@ -302,15 +294,6 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed, hasDocuments = fa
           {feedback.text}
         </div>
       )}
-
-      <details className="workflow-guide" open={!hasDocuments}>
-        <summary className="guide-title">How it works</summary>
-        <ol className="guide-list">
-          <li>Drop or select a PDF, DOCX, TXT, or image file above.</li>
-          <li>Click <strong>Analyze Document</strong> to parse text and run Gemini AI.</li>
-          <li>Inspect the summary, key takeaways, and extracted text on the right.</li>
-        </ol>
-      </details>
     </aside>
   );
 };

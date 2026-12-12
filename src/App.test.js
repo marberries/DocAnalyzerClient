@@ -15,11 +15,6 @@ jest.mock('./data/api', () => ({
 }));
 
 beforeEach(() => {
-  api.getHealth.mockResolvedValue({
-    database: 'connected',
-    aiConfigured: true,
-    aiKeyValid: true,
-  });
   api.getSingleFiles.mockResolvedValue([
     {
       _id: 'doc-1',
@@ -73,12 +68,12 @@ beforeEach(() => {
 test('lazy-loads full document text and filters archive by search query', async () => {
   render(<App />);
 
-  expect(await screen.findByText('Upload & Analyze')).toBeInTheDocument();
+  expect(await screen.findByText('Upload Document')).toBeInTheDocument();
   expect(await screen.findByText('Full legal service agreement clauses.')).toBeInTheDocument();
   expect(api.getSingleFileById).toHaveBeenCalledWith('doc-1');
   expect(screen.getByText('Copy Text')).toBeEnabled();
 
-  fireEvent.change(screen.getByPlaceholderText('Search archive... (press /)'), {
+  fireEvent.change(screen.getByPlaceholderText('Search documents... (/)'), {
     target: { value: 'invoice' },
   });
 
@@ -89,7 +84,7 @@ test('lazy-loads full document text and filters archive by search query', async 
 test('switches to batch collections and renders batch summary and delete action', async () => {
   render(<App />);
 
-  const batchTab = await screen.findByText(/Batch Collections/);
+  const batchTab = await screen.findByText(/Batches/);
   fireEvent.click(batchTab);
 
   expect(await screen.findByText('Lab Reports')).toBeInTheDocument();
