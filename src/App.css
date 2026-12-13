@@ -1037,3 +1037,39 @@ body {
   line-height: 1.45;
   color: #323130;
 }
+
+/* Multi-Chunk Coverage Summaries */
+.multi-chunk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.multi-chunk-item {
+  padding: 8px 10px;
+  border: 1px solid #edebe9;
+  border-radius: 4px;
+  background: #faf9f8;
+}
+
+.multi-chunk-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 4px;
+  color: #201f1e;
+}
+
+.multi-chunk-head span {
+  font-size: 11px;
+  color: #605e5c;
+  white-space: nowrap;
+}
+
+.multi-chunk-excerpt {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #323130;
+}
