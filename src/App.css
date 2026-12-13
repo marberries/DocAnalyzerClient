@@ -1109,3 +1109,33 @@ body {
   line-height: 1.45;
   color: #323130;
 }
+
+.multi-chunk-item-interactive {
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.multi-chunk-item-interactive:hover {
+  border-color: #0078d4;
+  background: #f3f9fd;
+}
+
+.multi-chunk-item-interactive.active {
+  border-color: #005a9e;
+  background: #eff6fc;
+}
+
+.text-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chunk-focus-mark {
+  background: #fff4ce;
+  color: #201f1e;
+  padding: 1px 2px;
+  border-radius: 2px;
+  border-bottom: 2px solid #d83b01;
+}

@@ -255,6 +255,8 @@ function App() {
   const [isReanalyzing, setIsReanalyzing] = useState(false);
   const [isLoadingText, setIsLoadingText] = useState(false);
   const [copiedText, setCopiedText] = useState(false);
+  const [selectedChunkIndex, setSelectedChunkIndex] = useState(null);
+  const focusedChunkRef = React.useRef(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [exportingFormat, setExportingFormat] = useState('');
   const [exportNotice, setExportNotice] = useState('');
@@ -605,6 +607,10 @@ ${paragraphs}
   const integrityAudit = buildIntegrityReport(selectedDoc);
   const structureUnits = deriveStructureUnits(selectedDoc);
   const multiChunkSummaries = buildMultiChunkSummaries(selectedDoc, structureUnits);
+  const activeChunk =
+    selectedChunkIndex !== null
+      ? multiChunkSummaries.find((c) => c.index === selectedChunkIndex) || null
+      : null;
   const dryRunPreview = buildDryRunPreview(selectedDoc, integrityAudit);
   const canUseServerSingleExport = Boolean(
     selectedDoc && selectedDoc._id && !selectedDoc._fromBatch
@@ -972,7 +978,21 @@ ${paragraphs}
                       ) : (
                         <div className="multi-chunk-list">
                           {multiChunkSummaries.map((chunk) => (
-                            <div key={`chunk-${chunk.index}`} className="multi-chunk-item">
+                            <div
+                              key={`chunk-${chunk.index}`}
+                              role="button"
+                              tabIndex={0}
+                              className={`multi-chunk-item multi-chunk-item-interactive ${activeChunk && activeChunk.index === chunk.index ? 'active' : ''}`}
+                              onClick={() =>
+                                setSelectedChunkIndex((prev) => (prev === chunk.index ? null : chunk.index))
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  setSelectedChunkIndex((prev) => (prev === chunk.index ? null : chunk.index));
+                                }
+                              }}
+                            >
                               <div className="multi-chunk-head">
                                 <strong>
                                   Chunk {chunk.index} · {chunk.sectionLabel}
@@ -1040,20 +1060,42 @@ ${paragraphs}
                   <div className="analysis-block">
                     <div className="box-header-row">
                       <span className="box-label">Document Text</span>
-                      <button
-                        type="button"
-                        className="btn-copy"
-                        disabled={!selectedDoc.extractedText || isLoadingText}
-                        onClick={handleCopyText}
-                      >
-                        {copiedText ? 'Copied' : 'Copy Text'}
-                      </button>
+                      <div className="text-actions-row">
+                        {activeChunk && (
+                          <button
+                            type="button"
+                            className="btn-copy"
+                            onClick={() => setSelectedChunkIndex(null)}
+                          >
+                            Clear Chunk Focus ({activeChunk.startChar}–{activeChunk.endChar})
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn-copy"
+                          disabled={!selectedDoc.extractedText || isLoadingText}
+                          onClick={handleCopyText}
+                        >
+                          {copiedText ? 'Copied' : 'Copy Text'}
+                        </button>
+                      </div>
                     </div>
                     <div className="extracted-text-box">
-                      {isLoadingText
-                        ? 'Loading text...'
-                        : selectedDoc.extractedText ||
-                          'No plain text content extracted.'}
+                      {isLoadingText ? (
+                        'Loading text...'
+                      ) : !selectedDoc.extractedText ? (
+                        'No plain text content extracted.'
+                      ) : activeChunk ? (
+                        <>
+                          {selectedDoc.extractedText.slice(0, activeChunk.startChar)}
+                          <mark ref={focusedChunkRef} className="chunk-focus-mark">
+                            {selectedDoc.extractedText.slice(activeChunk.startChar, activeChunk.endChar)}
+                          </mark>
+                          {selectedDoc.extractedText.slice(activeChunk.endChar)}
+                        </>
+                      ) : (
+                        selectedDoc.extractedText
+                      )}
                     </div>
                   </div>
                 </div>
