@@ -461,21 +461,6 @@ ${paragraphs}
     };
   }, []);
 
-  const handleSingleAnalyzed = (newDoc) => {
-    setActiveTab('single');
-    setSelectedCategory('All');
-    setSearchQuery('');
-    setSelectedDoc(newDoc);
-    loadAllData(false);
-  };
-
-  const handleBatchAnalyzed = (newBatch) => {
-    setActiveTab('multiple');
-    if (newBatch && newBatch.files && newBatch.files.length > 0) {
-      selectDocument(newBatch.files[0], true);
-    }
-    loadAllData(false);
-  };
 
   const handleReanalyze = async () => {
     if (!selectedDoc || !selectedDoc._id || selectedDoc._fromBatch) return;
@@ -1066,12 +1051,11 @@ ${paragraphs}
                   <div className="archive-list">
                     {filteredSingleFiles.map((file) => {
                       const isSelected = selectedDoc && selectedDoc._id === file._id;
+                      const hit = buildSearchHitContext(file, searchQuery, deriveStructureUnits(file));
                       return (
                         <div
                           key={file._id}
-                          className={`archive-row ${
-                            isSelected ? 'selected-row' : ''
-                          }`}
+                          className={`archive-row ${isSelected ? 'selected-row' : ''}`}
                           onClick={() => selectDocument(file)}
                         >
                           <div className="archive-row-main">
@@ -1080,12 +1064,20 @@ ${paragraphs}
                               {file.category || 'General Document'}
                             </span>
                             <span className="archive-meta">
-                              {file.wordCount || 0} words · {file.fileSize}
+                              {file.wordCount || 0} words · {file.fileSize || '0 B'}
                             </span>
+                            {hit && (
+                              <div className="search-hit-box">
+                                <span className="search-hit-section">{hit.sectionLabel}</span>
+                                <span className="search-hit-snippet">
+                                  {hit.before}
+                                  <mark className="search-hit-mark">{hit.match}</mark>
+                                  {hit.after}
+                                </span>
+                              </div>
+                            )}
                           </div>
-
-                        </div>
-                    <div className="archive-row-actions">
+                          <div className="archive-row-actions">
                             <button
                               type="button"
                               className="btn-delete"
