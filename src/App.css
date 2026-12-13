@@ -1139,3 +1139,19 @@ body {
   border-radius: 2px;
   border-bottom: 2px solid #d83b01;
 }
+
+.batch-analytics-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.batch-stat-pill {
+  font-size: 12px;
+  padding: 5px 9px;
+  border-radius: 4px;
+  background: #f3f2f1;
+  border: 1px solid #e1dfdd;
+  color: #323130;
+}

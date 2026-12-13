@@ -242,6 +242,47 @@ const buildMultiChunkSummaries = (doc, units, chunkSize = 1800, overlap = 240) =
   return chunks;
 };
 
+const buildBatchCrossAnalytics = (batch) => {
+  const files = Array.isArray(batch?.files) ? batch.files : [];
+  const totalWords = files.reduce((acc, f) => acc + (Number(f?.wordCount) || 0), 0);
+  const avgWords = files.length > 0 ? Math.round(totalWords / files.length) : 0;
+
+  const categoryCounts = {};
+  const keywordDocCounts = {};
+
+  for (const f of files) {
+    const cat = f?.category || "General Document";
+    categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+
+    const seenInDoc = new Set();
+    const kws = Array.isArray(f?.keywords) ? f.keywords : [];
+    for (const kw of kws) {
+      const norm = String(kw || "").toLowerCase().trim();
+      if (norm && !seenInDoc.has(norm)) {
+        seenInDoc.add(norm);
+        keywordDocCounts[norm] = (keywordDocCounts[norm] || 0) + 1;
+      }
+    }
+  }
+
+  const categoriesSummary = Object.entries(categoryCounts).map(([name, count]) => `${name}: ${count}`);
+  const sharedKeywords =
+    files.length >= 2
+      ? Object.entries(keywordDocCounts)
+          .filter(([, count]) => count >= 2)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 6)
+          .map(([kw, count]) => `${kw} (${count}/${files.length})`)
+      : [];
+
+  return {
+    totalWords,
+    avgWords,
+    categoriesSummary,
+    sharedKeywords,
+  };
+};
+
 function App() {
   const [singleFiles, setSingleFiles] = useState([]);
   const [multipleFiles, setMultipleFiles] = useState([]);
@@ -1288,6 +1329,26 @@ ${paragraphs}
                         <p className="field-hint">{batch.batchSummary}</p>
                       )}
 
+                      {(() => {
+                        const stats = buildBatchCrossAnalytics(batch);
+                        return (
+                          <div className="batch-analytics-bar">
+                            <div className="batch-stat-pill">
+                              Total Words: <strong>{stats.totalWords}</strong> · Avg: <strong>{stats.avgWords}</strong>
+                            </div>
+                            {stats.categoriesSummary.length > 0 && (
+                              <div className="batch-stat-pill">
+                                Categories: <strong>{stats.categoriesSummary.join(', ')}</strong>
+                              </div>
+                            )}
+                            {stats.sharedKeywords.length > 0 && (
+                              <div className="batch-stat-pill">
+                                Shared Tags: <strong>{stats.sharedKeywords.join(', ')}</strong>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                       <table className="batch-table">
                         <thead>
                           <tr>
