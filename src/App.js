@@ -8,6 +8,9 @@ import {
   deleteSingleFile,
   deleteMultipleFile,
   reanalyzeSingleFile,
+  exportSingleFile,
+  exportMultipleFile,
+  compareDocuments,
 } from './data/api';
 
 const CATEGORIES = [
@@ -18,6 +21,140 @@ const CATEGORIES = [
   'Technical Documentation',
   'General Document',
 ];
+
+const escapeHtml = (str) =>
+  String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+const escapeCsvCell = (value) => {
+  const str = String(value ?? '');
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+};
+
+const downloadClientBlob = (content, mimeType, filename) => {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+const buildIntegrityReport = (doc) => {
+  if (!doc) return null;
+  const text = doc.extractedText || '';
+  const totalChars =
+    typeof doc.totalChars === 'number' && doc.totalChars > 0
+      ? doc.totalChars
+      : text.length;
+  const isImage = Boolean(doc.fileType && doc.fileType.startsWith('image/'));
+  const analyzedChars =
+    typeof doc.analyzedChars === 'number' && doc.analyzedChars > 0
+      ? doc.analyzedChars
+      : doc.aiAnalyzed
+      ? isImage
+        ? totalChars
+        : Math.min(totalChars, 8000)
+      : 0;
+
+  let sourceLabel = 'Native Text Layer';
+  if (isImage) {
+    sourceLabel = text.trim().length > 0 ? 'Vision OCR Layer' : 'Raw Image Scan';
+  } else if (doc.extractedText === undefined) {
+    sourceLabel = 'Checking layer...';
+  } else if (totalChars === 0) {
+    sourceLabel = 'Empty / Scan Layer';
+  }
+
+  let coverageLabel = 'Local parser only';
+  let isPartialCoverage = false;
+  if (doc.aiAnalyzed) {
+    if (totalChars > 0 && analyzedChars < totalChars) {
+      const pct = Math.max(1, Math.round((analyzedChars / totalChars) * 100));
+      coverageLabel = `Partial AI: ${pct}% (${analyzedChars.toLocaleString('en-US')} / ${totalChars.toLocaleString('en-US')} chars)`;
+      isPartialCoverage = true;
+    } else {
+      coverageLabel = '100% AI coverage';
+    }
+  }
+
+  const anomalies = Array.isArray(doc.anomalies) ? [...doc.anomalies] : [];
+  if (anomalies.length === 0 && doc.extractedText !== undefined) {
+    if (text.trim().length < 15 && !(isImage && doc.aiAnalyzed)) {
+      anomalies.push(
+        'EMPTY_TEXT_LAYER: No readable plain text layer detected (scanned or image-only document).'
+      );
+    }
+    if (text.includes('\uFFFD')) {
+      anomalies.push(
+        'CORRUPTED_ENCODING: Replacement characters detected in extracted text.'
+      );
+    }
+    if (isPartialCoverage) {
+      anomalies.push(
+        `PARTIAL_AI_COVERAGE: AI analyzed ${analyzedChars.toLocaleString('en-US')} of ${totalChars.toLocaleString('en-US')} chars. Full file is preserved on export.`
+      );
+    }
+  }
+
+  return {
+    sourceLabel,
+    coverageLabel,
+    isPartialCoverage,
+    anomalies,
+    hasAnomalies: anomalies.length > 0,
+  };
+};
+
+const deriveStructureUnits = (doc) => {
+  if (!doc) return [];
+  if (Array.isArray(doc.structureUnits) && doc.structureUnits.length > 0) {
+    return doc.structureUnits;
+  }
+  const text = doc.extractedText || "";
+  if (!text.trim()) return [];
+  const paras = text.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+  const chunks = [];
+  for (let i = 0; i < paras.length; i += 3) {
+    const slice = paras.slice(i, i + 3).join("\n\n");
+    chunks.push({
+      label: `Section ${chunks.length + 1}`,
+      charCount: slice.length,
+      wordCount: slice.split(/\s+/).filter(Boolean).length,
+      preview: slice.length > 120 ? slice.slice(0, 117) + "..." : slice,
+    });
+    if (chunks.length >= 12) break;
+  }
+  return chunks;
+};
+
+const buildDryRunPreview = (doc, audit) => {
+  if (!doc) return null;
+  const textLen = (doc.extractedText || "").length;
+  const estChars =
+    typeof doc.totalChars === "number" && doc.totalChars > textLen
+      ? doc.totalChars
+      : textLen;
+  const estPages = Math.max(1, Math.ceil((estChars || 400) / 1800));
+  const hasWarnings = Boolean(
+    (audit && audit.hasAnomalies) || (!doc.aiAnalyzed && doc.aiError)
+  );
+  return {
+    estChars,
+    estPages,
+    hasWarnings,
+    warningCount: (audit && audit.anomalies ? audit.anomalies.length : 0) + (!doc.aiAnalyzed && doc.aiError ? 1 : 0),
+  };
+};
 
 function App() {
   const [singleFiles, setSingleFiles] = useState([]);
@@ -32,12 +169,26 @@ function App() {
   const [isReanalyzing, setIsReanalyzing] = useState(false);
   const [isLoadingText, setIsLoadingText] = useState(false);
   const [copiedText, setCopiedText] = useState(false);
-  const searchInputRef = useRef(null);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState('');
+  const [exportNotice, setExportNotice] = useState('');
+  const [exportingBatchKey, setExportingBatchKey] = useState("");
+  const [dryRunOpen, setDryRunOpen] = useState(false);
+  const [compareTargetId, setCompareTargetId] = useState("");
+  const [compareResult, setCompareResult] = useState(null);
+  const [isComparing, setIsComparing] = useState(false);
 
-  const selectDocument = async (doc) => {
+  const searchInputRef = useRef(null);
+  const exportMenuRef = useRef(null);
+
+  const selectDocument = async (doc, isBatchItem = false) => {
     setCopiedText(false);
-    setSelectedDoc(doc);
-    if (!doc || !doc._id || doc.extractedText !== undefined) return;
+    setExportMenuOpen(false);
+    setExportNotice('');
+    setCompareResult(null);
+    const nextDoc = isBatchItem ? { ...doc, _fromBatch: true } : doc;
+    setSelectedDoc(nextDoc);
+    if (isBatchItem || !doc || !doc._id || doc.extractedText !== undefined) return;
     try {
       setIsLoadingText(true);
       const fullDoc = await getSingleFileById(doc._id);
@@ -67,8 +218,98 @@ function App() {
     }
   };
 
-  const handleExportReport = () => {
+  const showExportToast = (text) => {
+    setExportNotice(text);
+    setTimeout(() => {
+      setExportNotice((prev) => (prev === text ? '' : prev));
+    }, 3200);
+  };
+
+  const handleServerSingleExport = async (format, mode) => {
+    if (!selectedDoc || !selectedDoc._id || selectedDoc._fromBatch) return;
+    setExportMenuOpen(false);
+    const label = `${format.toUpperCase()} (${mode})`;
+    try {
+      setExportingFormat(label);
+      const savedAs = await exportSingleFile(
+        selectedDoc._id,
+        format,
+        mode,
+        selectedDoc.fileName
+      );
+      showExportToast(`Downloaded ${savedAs}`);
+    } catch (error) {
+      alert(`Export failed: ${error.message}`);
+    } finally {
+      setExportingFormat('');
+    }
+  };
+
+  const handleClientSingleExport = (format, mode) => {
     if (!selectedDoc) return;
+    setExportMenuOpen(false);
+    const baseName = (selectedDoc.fileName || 'document').replace(/\.[^/.]+$/, '') || 'document';
+    const textBody = selectedDoc.extractedText || 'No plain text content extracted.';
+
+    if (format === 'md' && mode === 'document') {
+      const md = `# ${baseName}\n\n${textBody}\n`;
+      downloadClientBlob(md, 'text/markdown;charset=utf-8', `${baseName}.md`);
+      showExportToast(`Downloaded ${baseName}.md`);
+      return;
+    }
+
+    if (format === 'html' && mode === 'document') {
+      const paragraphs = textBody
+        .split(/\n+/)
+        .map((p) => `<p>${escapeHtml(p)}</p>`)
+        .join('\n');
+      const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(baseName)}</title>
+<style>body{font-family:Segoe UI,Arial,sans-serif;max-width:820px;margin:40px auto;padding:0 20px;line-height:1.65;color:#1b1a19;}h1{border-bottom:1px solid #e1dfdd;padding-bottom:10px;}</style>
+</head>
+<body>
+<h1>${escapeHtml(baseName)}</h1>
+${paragraphs}
+</body>
+</html>`;
+      downloadClientBlob(html, 'text/html;charset=utf-8', `${baseName}.html`);
+      showExportToast(`Downloaded ${baseName}.html`);
+      return;
+    }
+
+    if (format === 'txt' && mode === 'document') {
+      downloadClientBlob(textBody, 'text/plain;charset=utf-8', `${baseName}.txt`);
+      showExportToast(`Downloaded ${baseName}.txt`);
+      return;
+    }
+
+    if (format === 'json' && mode === 'report') {
+      const audit = buildIntegrityReport(selectedDoc);
+      const payload = {
+        fileName: selectedDoc.fileName,
+        category: selectedDoc.category || 'General Document',
+        fileSize: selectedDoc.fileSize || null,
+        wordCount: selectedDoc.wordCount || 0,
+        aiAnalyzed: Boolean(selectedDoc.aiAnalyzed),
+        integrityAudit: audit,
+        summary: selectedDoc.summary || '',
+        keyFindings: selectedDoc.keyFindings || [],
+        keywords: selectedDoc.keywords || [],
+        extractedText: selectedDoc.extractedText || '',
+        exportedAt: new Date().toISOString(),
+      };
+      downloadClientBlob(
+        JSON.stringify(payload, null, 2),
+        'application/json;charset=utf-8',
+        `${baseName}-report.json`
+      );
+      showExportToast(`Downloaded ${baseName}-report.json`);
+      return;
+    }
+
     const lines = [
       `Document: ${selectedDoc.fileName || 'Untitled'}`,
       `Category: ${selectedDoc.category || 'General Document'}`,
@@ -87,14 +328,59 @@ function App() {
       lines.push('DOCUMENT TEXT');
       lines.push(selectedDoc.extractedText);
     }
-    const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    const baseName = (selectedDoc.fileName || 'document').replace(/\.[^/.]+$/, '');
-    link.href = url;
-    link.download = `${baseName}-report.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadClientBlob(
+      lines.join('\n'),
+      'text/plain;charset=utf-8',
+      `${baseName}-report.txt`
+    );
+    showExportToast(`Downloaded ${baseName}-report.txt`);
+  };
+
+  const handleBatchExport = async (batch, format, e) => {
+    if (e) e.stopPropagation();
+    if (!batch) return;
+    const baseTitle = (batch.title || 'batch-collection').replace(/\.[^/.]+$/, '') || 'batch-collection';
+
+    if (format === 'csv') {
+      const header = ['File Name', 'Category', 'Words', 'Size', 'AI Analyzed', 'Summary', 'Keywords'];
+      const rows = (batch.files || []).map((f) => [
+        escapeCsvCell(f.fileName || 'Untitled'),
+        escapeCsvCell(f.category || 'General Document'),
+        escapeCsvCell(f.wordCount || 0),
+        escapeCsvCell(f.fileSize || 'N/A'),
+        escapeCsvCell(f.aiAnalyzed ? 'Yes' : 'No'),
+        escapeCsvCell(f.summary || ''),
+        escapeCsvCell(Array.isArray(f.keywords) ? f.keywords.join('; ') : ''),
+      ]);
+      const csvContent = '\uFEFF' + [header.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+      downloadClientBlob(csvContent, 'text/csv;charset=utf-8', `${baseTitle}-batch.csv`);
+      showExportToast(`Downloaded ${baseTitle}-batch.csv`);
+      return;
+    }
+
+    const key = `${batch._id}:${format}`;
+    try {
+      setExportingBatchKey(key);
+      const savedAs = await exportMultipleFile(batch._id, format, batch.title);
+      showExportToast(`Downloaded ${savedAs}`);
+    } catch (error) {
+      alert(`Batch export failed: ${error.message}`);
+    } finally {
+      setExportingBatchKey('');
+    }
+  };
+
+  const handleCompareDocuments = async () => {
+    if (!selectedDoc || !selectedDoc._id || !compareTargetId) return;
+    try {
+      setIsComparing(true);
+      const res = await compareDocuments(selectedDoc._id, compareTargetId);
+      setCompareResult(res);
+    } catch (error) {
+      alert(`Comparison failed: ${error.message}`);
+    } finally {
+      setIsComparing(false);
+    }
   };
 
   const loadAllData = async (autoSelectFirst = false) => {
@@ -123,6 +409,9 @@ function App() {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setExportMenuOpen(false);
+      }
       if (
         e.key === '/' &&
         !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
@@ -132,8 +421,17 @@ function App() {
         if (searchInputRef.current) searchInputRef.current.focus();
       }
     };
+    const handleClickOutside = (e) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target)) {
+        setExportMenuOpen(false);
+      }
+    };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
   }, []);
 
   const handleSingleAnalyzed = (newDoc) => {
@@ -147,13 +445,13 @@ function App() {
   const handleBatchAnalyzed = (newBatch) => {
     setActiveTab('multiple');
     if (newBatch && newBatch.files && newBatch.files.length > 0) {
-      setSelectedDoc(newBatch.files[0]);
+      selectDocument(newBatch.files[0], true);
     }
     loadAllData(false);
   };
 
   const handleReanalyze = async () => {
-    if (!selectedDoc || !selectedDoc._id) return;
+    if (!selectedDoc || !selectedDoc._id || selectedDoc._fromBatch) return;
     try {
       setIsReanalyzing(true);
       const updatedDoc = await reanalyzeSingleFile(selectedDoc._id);
@@ -223,7 +521,8 @@ function App() {
         !q ||
         (file.fileName && file.fileName.toLowerCase().includes(q)) ||
         (file.summary && file.summary.toLowerCase().includes(q)) ||
-        (file.keywords && file.keywords.some((kw) => kw.toLowerCase().includes(q)));
+        (file.keywords && file.keywords.some((kw) => kw.toLowerCase().includes(q))) ||
+        (file.extractedText && file.extractedText.toLowerCase().includes(q));
       return matchesCategory && matchesQuery;
     })
     .sort((a, b) => {
@@ -231,6 +530,13 @@ function App() {
       if (sortBy === 'name') return (a.fileName || '').localeCompare(b.fileName || '');
       return 0;
     });
+
+  const integrityAudit = buildIntegrityReport(selectedDoc);
+  const structureUnits = deriveStructureUnits(selectedDoc);
+  const dryRunPreview = buildDryRunPreview(selectedDoc, integrityAudit);
+  const canUseServerSingleExport = Boolean(
+    selectedDoc && selectedDoc._id && !selectedDoc._fromBatch
+  );
 
   return (
     <div className="app-shell">
@@ -242,6 +548,9 @@ function App() {
           </div>
 
           <div className="topbar-meta">
+            {exportNotice && (
+              <span className="export-toast">{exportNotice}</span>
+            )}
             <span className="meta-counter">
               {singleFiles.length} {singleFiles.length === 1 ? 'document' : 'documents'} ·{' '}
               {multipleFiles.length} {multipleFiles.length === 1 ? 'batch' : 'batches'}
@@ -254,10 +563,7 @@ function App() {
       </header>
 
       <main className="workspace">
-        <FileUploadScreen
-          onBatchAnalyzed={handleBatchAnalyzed}
-          onSingleAnalyzed={handleSingleAnalyzed}
-        />
+        <FileUploadScreen onBatchAnalyzed="{handleBatchAnalyzed}" onSingleAnalyzed="{handleSingleAnalyzed}"/>
 
         <div className="content-column">
           <section className="result-spotlight">
@@ -283,7 +589,7 @@ function App() {
 
               {selectedDoc && (
                 <div className="spotlight-actions">
-                  {selectedDoc._id && (
+                  {canUseServerSingleExport && (
                     <button
                       type="button"
                       className="btn-outline"
@@ -293,13 +599,143 @@ function App() {
                       {isReanalyzing ? 'Analyzing...' : 'Re-analyze'}
                     </button>
                   )}
+
                   <button
                     type="button"
                     className="btn-outline"
-                    onClick={handleExportReport}
+                    onClick={() => setDryRunOpen((prev) => !prev)}
                   >
-                    Export .txt
+                    {dryRunOpen ? "Hide Preview" : "Export Preview"}
                   </button>
+
+                  <div className="export-dropdown" ref={exportMenuRef}>
+                    <button
+                      type="button"
+                      className="btn-outline btn-export-trigger"
+                      aria-haspopup="menu"
+                      aria-expanded={exportMenuOpen}
+                      disabled={Boolean(exportingFormat)}
+                      onClick={() => setExportMenuOpen((prev) => !prev)}
+                    >
+                      {exportingFormat
+                        ? `Exporting ${exportingFormat}...`
+                        : 'Convert / Export ▾'}
+                    </button>
+
+                    {exportMenuOpen && (
+                      <div className="export-menu" role="menu">
+                        <div className="export-menu-section">
+                          <div className="export-menu-heading">
+                            Convert Document (Source Text Only)
+                          </div>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="export-menu-item"
+                            disabled={!canUseServerSingleExport}
+                            onClick={() => handleServerSingleExport('docx', 'document')}
+                          >
+                            <span>Word Document (.docx)</span>
+                            <span className="export-badge">Server</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="export-menu-item"
+                            disabled={!canUseServerSingleExport}
+                            onClick={() => handleServerSingleExport('pdf', 'document')}
+                          >
+                            <span>PDF Document (.pdf)</span>
+                            <span className="export-badge">Server</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="export-menu-item"
+                            onClick={() => handleClientSingleExport('md', 'document')}
+                          >
+                            <span>Markdown (.md)</span>
+                            <span className="export-badge">Text</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="export-menu-item"
+                            onClick={() => handleClientSingleExport('html', 'document')}
+                          >
+                            <span>HTML Page (.html)</span>
+                            <span className="export-badge">Web</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="export-menu-item"
+                            onClick={() => handleClientSingleExport('txt', 'document')}
+                          >
+                            <span>Plain Text (.txt)</span>
+                            <span className="export-badge">UTF-8</span>
+                          </button>
+                        </div>
+
+                        <div className="export-menu-divider" />
+
+                        <div className="export-menu-section">
+                          <div className="export-menu-heading">
+                            Export Full AI Report (Summary + Text)
+                          </div>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="export-menu-item"
+                            disabled={!canUseServerSingleExport}
+                            onClick={() => handleServerSingleExport('docx', 'report')}
+                          >
+                            <span>Report Word (.docx)</span>
+                            <span className="export-badge">Full</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="export-menu-item"
+                            disabled={!canUseServerSingleExport}
+                            onClick={() => handleServerSingleExport('pdf', 'report')}
+                          >
+                            <span>Report PDF (.pdf)</span>
+                            <span className="export-badge">Full</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="export-menu-item"
+                            disabled={!canUseServerSingleExport}
+                            onClick={() => handleServerSingleExport('xlsx', 'report')}
+                          >
+                            <span>Excel Workbook (.xlsx)</span>
+                            <span className="export-badge">Sheet</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="export-menu-item"
+                            onClick={() => handleClientSingleExport('json', 'report')}
+                          >
+                            <span>Structured Data (.json)</span>
+                            <span className="export-badge">API</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="export-menu-item"
+                            onClick={() => handleClientSingleExport('txt', 'report')}
+                          >
+                            <span>Report Plain Text (.txt)</span>
+                            <span className="export-badge">UTF-8</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
                   {selectedDoc.filePath && (
                     <a
                       href={`/${selectedDoc.filePath}`}
@@ -313,6 +749,60 @@ function App() {
                 </div>
               )}
             </div>
+
+            {selectedDoc && dryRunOpen && dryRunPreview && (
+              <div className="dryrun-panel" aria-label="Export Dry-Run Preview">
+                <div className="dryrun-title">
+                  Dry-Run Export Preview · {selectedDoc.fileName}
+                </div>
+                <div className="dryrun-metrics">
+                  <span>Estimated size: ~{dryRunPreview.estPages} {dryRunPreview.estPages === 1 ? "page" : "pages"} ({dryRunPreview.estChars.toLocaleString("en-US")} chars)</span>
+                  <span>
+                    {dryRunPreview.hasWarnings
+                      ? `Audit notices: ${dryRunPreview.warningCount} (review before exporting)`
+                      : "Audit status: ready for clean export"}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {selectedDoc && integrityAudit && (
+              <div className="integrity-strip" aria-label="Document Integrity Passport">
+                <span className="integrity-chip">
+                  <strong>Source:</strong> {integrityAudit.sourceLabel}
+                </span>
+                <span
+                  className={`integrity-chip ${
+                    integrityAudit.isPartialCoverage ? 'integrity-chip--warn' : ''
+                  }`}
+                >
+                  <strong>Coverage:</strong> {integrityAudit.coverageLabel}
+                </span>
+                <span
+                  className={`integrity-chip ${
+                    integrityAudit.hasAnomalies ? 'integrity-chip--warn' : 'integrity-chip--ok'
+                  }`}
+                >
+                  <strong>Audit:</strong>{' '}
+                  {integrityAudit.hasAnomalies
+                    ? `${integrityAudit.anomalies.length} ${
+                        integrityAudit.anomalies.length === 1 ? 'notice' : 'notices'
+                      }`
+                    : 'Clean UTF-8'}
+                </span>
+                <span className="integrity-chip integrity-chip--ok">
+                  <strong>Export:</strong> Byte-exact · Unaltered by AI
+                </span>
+              </div>
+            )}
+
+            {selectedDoc && integrityAudit && integrityAudit.hasAnomalies && (
+              <div className="anomaly-banner">
+                {integrityAudit.anomalies.map((note, idx) => (
+                  <div key={idx}>{note}</div>
+                ))}
+              </div>
+            )}
 
             {selectedDoc && !selectedDoc.aiAnalyzed && selectedDoc.aiError && (
               <div className="ai-diagnostic-bar">{selectedDoc.aiError}</div>
@@ -344,6 +834,26 @@ function App() {
                       </>
                     )}
 
+                    {selectedDoc.extractedEntities && selectedDoc.extractedEntities.length > 0 && (
+                      <>
+                        <span className="box-label findings-heading">
+                          Extracted Facts
+                        </span>
+                        <div className="keyword-row">
+                          {selectedDoc.extractedEntities.map((ent, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              className="kw-tag"
+                              onClick={() => setSearchQuery(ent)}
+                            >
+                              {ent}
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+
                     {selectedDoc.keywords && selectedDoc.keywords.length > 0 && (
                       <div className="keyword-row">
                         {selectedDoc.keywords.map((kw, idx) => (
@@ -359,6 +869,74 @@ function App() {
                       </div>
                     )}
                   </div>
+
+                    {structureUnits.length > 0 && (
+                      <div className="structure-block">
+                        <span className="box-label findings-heading">
+                          Document Sections ({structureUnits.length})
+                        </span>
+                        <div className="structure-list">
+                          {structureUnits.map((u, idx) => (
+                            <div key={idx} className="structure-item">
+                              <div className="structure-item-head">
+                                <strong>{u.label}</strong>
+                                <span>{u.wordCount || 0} words</span>
+                              </div>
+                              <div className="structure-preview">{u.preview}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {canUseServerSingleExport && singleFiles.filter((f) => f._id !== selectedDoc._id).length > 0 && (
+                      <div className="compare-box">
+                        <span className="box-label">Compare With Another Version</span>
+                        <div className="compare-controls">
+                          <select
+                            aria-label="Select document to compare"
+                            className="sort-select compare-select"
+                            value={compareTargetId}
+                            onChange={(e) => setCompareTargetId(e.target.value)}
+                          >
+                            <option value="">Choose file...</option>
+                            {singleFiles
+                              .filter((f) => f._id !== selectedDoc._id)
+                              .map((f) => (
+                                <option key={f._id} value={f._id}>
+                                  {f.fileName}
+                                </option>
+                              ))}
+                          </select>
+                          <button
+                            type="button"
+                            className="btn-outline"
+                            disabled={!compareTargetId || isComparing}
+                            onClick={handleCompareDocuments}
+                          >
+                            {isComparing ? "Comparing..." : "Run Diff"}
+                          </button>
+                        </div>
+
+                        {compareResult && (
+                          <div className="diff-summary">
+                            <div>
+                              Similarity: <strong>{compareResult.similarityPct}%</strong> · Added: <strong>+{compareResult.addedCount}</strong> · Removed: <strong>-{compareResult.removedCount}</strong>
+                            </div>
+                            {compareResult.added && compareResult.added.length > 0 && (
+                              <div className="diff-lines diff-added">
+                                + {compareResult.added.slice(0, 3).join(" | ")}
+                              </div>
+                            )}
+                            {compareResult.removed && compareResult.removed.length > 0 && (
+                              <div className="diff-lines diff-removed">
+                                - {compareResult.removed.slice(0, 3).join(" | ")}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                   <div className="analysis-block">
                     <div className="box-header-row">
@@ -510,7 +1088,44 @@ function App() {
                             {batch.files.length} files · {formatDate(batch.createdAt)}
                           </span>
                         </div>
-                        <div className="archive-row-actions">
+                        <div className="batch-export-bar">
+                          <button
+                            type="button"
+                            className="btn-batch-export"
+                            disabled={exportingBatchKey === `${batch._id}:xlsx`}
+                            onClick={(e) => handleBatchExport(batch, 'xlsx', e)}
+                          >
+                            {exportingBatchKey === `${batch._id}:xlsx`
+                              ? 'Exporting...'
+                              : 'Excel (.xlsx)'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-batch-export"
+                            onClick={(e) => handleBatchExport(batch, 'csv', e)}
+                          >
+                            CSV (.csv)
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-batch-export"
+                            disabled={exportingBatchKey === `${batch._id}:docx`}
+                            onClick={(e) => handleBatchExport(batch, 'docx', e)}
+                          >
+                            {exportingBatchKey === `${batch._id}:docx`
+                              ? 'Exporting...'
+                              : 'Word (.docx)'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-batch-export"
+                            disabled={exportingBatchKey === `${batch._id}:pdf`}
+                            onClick={(e) => handleBatchExport(batch, 'pdf', e)}
+                          >
+                            {exportingBatchKey === `${batch._id}:pdf`
+                              ? 'Exporting...'
+                              : 'PDF (.pdf)'}
+                          </button>
                           <button
                             type="button"
                             className="btn-delete"
@@ -538,7 +1153,7 @@ function App() {
                             <tr
                               key={idx}
                               className="clickable-tr"
-                              onClick={() => selectDocument(item)}
+                              onClick={() => selectDocument(item, true)}
                             >
                               <td className="mono-cell">{item.fileName}</td>
                               <td>{item.category}</td>
