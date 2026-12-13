@@ -143,3 +143,9 @@ test('switches to batch collections and exports batch as XLSX', async () => {
     expect(api.exportMultipleFile).toHaveBeenCalledWith('batch-1', 'xlsx', 'Lab Reports');
   });
 });
+
+test("renders multi-chunk coverage summaries for document text", async () => {
+  render(<App />);
+  const heading = await screen.findByText(/Multi-Chunk Coverage/i);
+  expect(heading).toBeInTheDocument();
+});
