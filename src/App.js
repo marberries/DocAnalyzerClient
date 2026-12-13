@@ -426,6 +426,7 @@ ${paragraphs}
         integrityAudit: audit,
         summary: selectedDoc.summary || '',
         keyFindings: selectedDoc.keyFindings || [],
+        multiChunkSummaries: multiChunkSummaries,
         keywords: selectedDoc.keywords || [],
         extractedText: selectedDoc.extractedText || '',
         exportedAt: new Date().toISOString(),
@@ -447,6 +448,15 @@ ${paragraphs}
       'SUMMARY',
       selectedDoc.summary || 'No summary available.',
       '',
+      ...(Array.isArray(multiChunkSummaries) && multiChunkSummaries.length > 0
+        ? [
+            'MULTI-CHUNK COVERAGE',
+            ...multiChunkSummaries.map(
+              (c) => `- Chunk ${c.index} (${c.sectionLabel}, chars ${c.startChar}-${c.endChar}): ${c.excerpt}`
+            ),
+            '',
+          ]
+        : []),
     ];
     if (selectedDoc.keyFindings && selectedDoc.keyFindings.length > 0) {
       lines.push('KEY TAKEAWAYS');
