@@ -183,6 +183,65 @@ const buildSearchHitContext = (doc, query, units) => {
   return { before, match, after, sectionLabel };
 };
 
+const buildMultiChunkSummaries = (doc, units, chunkSize = 1800, overlap = 240) => {
+  const text = String(doc?.extractedText || "").trim();
+  if (!text) return [];
+
+  const safeChunkSize = Math.max(400, Number(chunkSize) || 1800);
+  const safeOverlap = Math.max(0, Math.min(Math.floor(safeChunkSize / 3), Number(overlap) || 240));
+  const step = Math.max(1, safeChunkSize - safeOverlap);
+
+  if (text.length <= safeChunkSize) {
+    const firstSentence = text.split(/(?<=[.!?])\s+/).slice(0, 2).join(" ");
+    const secLabel = Array.isArray(units) && units[0] ? units[0].label : "Full Text";
+    return [
+      {
+        index: 1,
+        sectionLabel: secLabel,
+        startChar: 0,
+        endChar: text.length,
+        excerpt: firstSentence.slice(0, 220) || text.slice(0, 220),
+      },
+    ];
+  }
+
+  const chunks = [];
+  let cursor = 0;
+  let idx = 1;
+
+  while (cursor < text.length && chunks.length < 12) {
+    const end = Math.min(text.length, cursor + safeChunkSize);
+    const slice = text.slice(cursor, end).trim();
+    if (slice) {
+      const sentences = slice
+        .split(/(?<=[.!?])\s+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const summaryLine = sentences.slice(0, 2).join(" ") || slice.slice(0, 200);
+
+      let sectionLabel = `Part ${idx}`;
+      if (Array.isArray(units) && units.length > 0 && text.length > 0) {
+        const ratio = cursor / text.length;
+        const unitIdx = Math.min(units.length - 1, Math.max(0, Math.floor(ratio * units.length)));
+        sectionLabel = units[unitIdx].label || sectionLabel;
+      }
+
+      chunks.push({
+        index: idx,
+        sectionLabel,
+        startChar: cursor,
+        endChar: end,
+        excerpt: summaryLine.slice(0, 220),
+      });
+      idx += 1;
+    }
+    if (end >= text.length) break;
+    cursor += step;
+  }
+
+  return chunks;
+};
+
 function App() {
   const [singleFiles, setSingleFiles] = useState([]);
   const [multipleFiles, setMultipleFiles] = useState([]);
@@ -545,6 +604,7 @@ ${paragraphs}
 
   const integrityAudit = buildIntegrityReport(selectedDoc);
   const structureUnits = deriveStructureUnits(selectedDoc);
+  const multiChunkSummaries = buildMultiChunkSummaries(selectedDoc, structureUnits);
   const dryRunPreview = buildDryRunPreview(selectedDoc, integrityAudit);
   const canUseServerSingleExport = Boolean(
     selectedDoc && selectedDoc._id && !selectedDoc._fromBatch
@@ -901,8 +961,35 @@ ${paragraphs}
                       </div>
                     )}
 
+                    <div className="structure-block multi-chunk-block">
+                      <span className="box-label findings-heading">
+                        Multi-Chunk Coverage ({multiChunkSummaries.length})
+                      </span>
+                      {multiChunkSummaries.length === 0 ? (
+                        <div className="empty-state-inline">
+                          No text chunks available yet.
+                        </div>
+                      ) : (
+                        <div className="multi-chunk-list">
+                          {multiChunkSummaries.map((chunk) => (
+                            <div key={`chunk-${chunk.index}`} className="multi-chunk-item">
+                              <div className="multi-chunk-head">
+                                <strong>
+                                  Chunk {chunk.index} · {chunk.sectionLabel}
+                                </strong>
+                                <span>
+                                  chars {chunk.startChar}–{chunk.endChar}
+                                </span>
+                              </div>
+                              <div className="multi-chunk-excerpt">{chunk.excerpt}</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
                     {canUseServerSingleExport && singleFiles.filter((f) => f._id !== selectedDoc._id).length > 0 && (
-                      <div className="compare-box">
+                    <div className="compare-box">
                         <span className="box-label">Compare With Another Version</span>
                         <div className="compare-controls">
                           <select
