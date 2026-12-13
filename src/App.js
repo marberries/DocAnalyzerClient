@@ -156,6 +156,33 @@ const buildDryRunPreview = (doc, audit) => {
   };
 };
 
+const buildSearchHitContext = (doc, query, units) => {
+  const cleanQuery = String(query || "").trim();
+  if (!cleanQuery || !doc) return null;
+  const hay = String(doc.extractedText || "");
+  if (!hay) return null;
+
+  const lowerHay = hay.toLowerCase();
+  const lowerQ = cleanQuery.toLowerCase();
+  const idx = lowerHay.indexOf(lowerQ);
+  if (idx === -1) return null;
+
+  const start = Math.max(0, idx - 55);
+  const end = Math.min(hay.length, idx + cleanQuery.length + 55);
+  const before = (start > 0 ? "..." : "") + hay.slice(start, idx);
+  const match = hay.slice(idx, idx + cleanQuery.length);
+  const after = hay.slice(idx + cleanQuery.length, end) + (end < hay.length ? "..." : "");
+
+  let sectionLabel = "Full Document";
+  if (Array.isArray(units) && units.length > 0 && hay.length > 0) {
+    const ratio = idx / hay.length;
+    const unitIdx = Math.min(units.length - 1, Math.max(0, Math.floor(ratio * units.length)));
+    sectionLabel = units[unitIdx].label || `Section ${unitIdx + 1}`;
+  }
+
+  return { before, match, after, sectionLabel };
+};
+
 function App() {
   const [singleFiles, setSingleFiles] = useState([]);
   const [multipleFiles, setMultipleFiles] = useState([]);
@@ -1057,7 +1084,8 @@ ${paragraphs}
                             </span>
                           </div>
 
-                          <div className="archive-row-actions">
+                        </div>
+                    <div className="archive-row-actions">
                             <button
                               type="button"
                               className="btn-delete"
