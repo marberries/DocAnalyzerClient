@@ -79,8 +79,8 @@ test('lazy-loads full document text, displays integrity audit, and filters archi
 
   expect(await screen.findByText('Upload Document')).toBeInTheDocument();
   const textMatches = await screen.findAllByText('Full legal service agreement clauses.');
-  expect(textMatches.length).toBeGreaterThanOrEqual(1);
-  expect(document.querySelector('.extracted-text-box')).toHaveTextContent('Full legal service agreement clauses.');
+  expect(textMatches.length).toBeGreaterThanOrEqual(2);
+  expect(screen.getByText('Document Text')).toBeInTheDocument();
   expect(api.getSingleFileById).toHaveBeenCalledWith('doc-1');
   expect(screen.getByText('Native Text Layer')).toBeInTheDocument();
   expect(screen.getByText('100% AI coverage')).toBeInTheDocument();
