@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from './App';
 import * as api from './data/api';
 
@@ -11,10 +11,16 @@ jest.mock('./data/api', () => ({
   deleteSingleFile: jest.fn(),
   deleteMultipleFile: jest.fn(),
   reanalyzeSingleFile: jest.fn(),
+  exportSingleFile: jest.fn(),
+  exportMultipleFile: jest.fn(),
   getHealth: jest.fn(),
 }));
 
 beforeEach(() => {
+  jest.clearAllMocks();
+  api.exportSingleFile.mockResolvedValue('contract_sample.docx');
+  api.exportMultipleFile.mockResolvedValue('Lab Reports-batch.xlsx');
+
   api.getSingleFiles.mockResolvedValue([
     {
       _id: 'doc-1',
@@ -43,6 +49,9 @@ beforeEach(() => {
     category: 'Legal / Contract',
     wordCount: 120,
     fileSize: '2.4 KB',
+    totalChars: 38,
+    analyzedChars: 38,
+    anomalies: [],
     summary: 'Service agreement terms.',
     keywords: ['contract', 'agreement'],
     extractedText: 'Full legal service agreement clauses.',
@@ -65,29 +74,72 @@ beforeEach(() => {
   ]);
 });
 
-test('lazy-loads full document text and filters archive by search query', async () => {
-  render(<App />);
+test('lazy-loads full document text, displays integrity audit, and filters archive', async () => {
+  render(<App/>);
 
   expect(await screen.findByText('Upload Document')).toBeInTheDocument();
-  expect(await screen.findByText('Full legal service agreement clauses.')).toBeInTheDocument();
+  const textMatches = await screen.findAllByText('Full legal service agreement clauses.');
+  expect(textMatches.length).toBeGreaterThanOrEqual(1);
+  expect(document.querySelector('.extracted-text-box')).toHaveTextContent('Full legal service agreement clauses.');
   expect(api.getSingleFileById).toHaveBeenCalledWith('doc-1');
-  expect(screen.getByText('Copy Text')).toBeEnabled();
+  expect(screen.getByText('Native Text Layer')).toBeInTheDocument();
+  expect(screen.getByText('100% AI coverage')).toBeInTheDocument();
 
   fireEvent.change(screen.getByPlaceholderText('Search documents... (/)'), {
     target: { value: 'invoice' },
   });
 
   expect(screen.getAllByText('contract_sample.txt')).toHaveLength(1);
-  expect(screen.getByText('invoice.txt')).toBeInTheDocument();
+  expect(screen.getAllByText('invoice.txt').length).toBeGreaterThanOrEqual(1);
 });
 
-test('switches to batch collections and renders batch summary and delete action', async () => {
-  render(<App />);
+test('opens Convert / Export menu and triggers DOCX and XLSX exports', async () => {
+  render(<App/>);
+
+  const textMatches = await screen.findAllByText('Full legal service agreement clauses.');
+  expect(textMatches.length).toBeGreaterThanOrEqual(1);
+
+  const exportTrigger = await screen.findByRole('button', { name: /Convert \/ Export|Exporting/i });
+  fireEvent.click(exportTrigger);
+  fireEvent.click(screen.getByRole('menuitem', { name: /Word Document \(\.docx\)/i }));
+
+  await waitFor(() => {
+    expect(api.exportSingleFile).toHaveBeenCalledWith(
+      'doc-1',
+      'docx',
+      'document',
+      'contract_sample.txt'
+    );
+  });
+
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: /Convert \/ Export/i })).not.toBeDisabled();
+  });
+
+  fireEvent.click(screen.getByRole('button', { name: /Convert \/ Export/i }));
+  fireEvent.click(screen.getByRole('menuitem', { name: /Excel Workbook \(\.xlsx\)/i }));
+
+  await waitFor(() => {
+    expect(api.exportSingleFile).toHaveBeenCalledWith(
+      'doc-1',
+      'xlsx',
+      'report',
+      'contract_sample.txt'
+    );
+  });
+});
+
+test('switches to batch collections and exports batch as XLSX', async () => {
+  render(<App/>);
 
   const batchTab = await screen.findByText(/Batches/);
   fireEvent.click(batchTab);
 
   expect(await screen.findByText('Lab Reports')).toBeInTheDocument();
   expect(screen.getByText('Combined summary of two lab reports.')).toBeInTheDocument();
-  expect(screen.getByText('Delete Batch')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Excel (.xlsx)' }));
+  await waitFor(() => {
+    expect(api.exportMultipleFile).toHaveBeenCalledWith('batch-1', 'xlsx', 'Lab Reports');
+  });
 });
