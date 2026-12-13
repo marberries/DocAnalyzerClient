@@ -8,13 +8,26 @@ axios.defaults.timeout = 60000;
 
 const apiUrl = '/api/';
 
+const parseBlobError = async (blob) => {
+  try {
+    const text = await blob.text();
+    const parsed = JSON.parse(text);
+    return parsed.error || parsed.message || null;
+  } catch (ignored) {
+    return null;
+  }
+};
+
 axios.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     if (error.code === 'ECONNABORTED') {
       error.message = 'Request timed out after 60 seconds. Please try again.';
     } else if (!error.response) {
       error.message = 'Network error: unable to reach the document analysis server.';
+    } else if (error.response.data instanceof Blob) {
+      const extracted = await parseBlobError(error.response.data);
+      if (extracted) error.message = extracted;
     } else if (error.response.data && (error.response.data.error || error.response.data.message)) {
       error.message = error.response.data.error || error.response.data.message;
     }
@@ -22,32 +35,42 @@ axios.interceptors.response.use(
   }
 );
 
-/**
- * Uploads and analyzes a single document (PDF, DOCX, TXT, JSON, or image).
- * @param {FormData} data Multipart form payload containing the `file` field.
- * @param {object} [options] Optional Axios request configuration (e.g. `onUploadProgress`).
- * @returns {Promise<object>} Analyzed document record.
- */
+const extractFilenameFromDisposition = (headerValue, fallbackName) => {
+  if (!headerValue) return fallbackName;
+  const utf8Match = headerValue.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf8Match && utf8Match[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1].trim());
+    } catch (ignored) { /* fall through */ }
+  }
+  const asciiMatch = headerValue.match(/filename="?([^";]+)"?/i);
+  if (asciiMatch && asciiMatch[1]) {
+    return asciiMatch[1].trim();
+  }
+  return fallbackName;
+};
+
+const triggerBrowserDownload = (blobData, filename) => {
+  const url = URL.createObjectURL(blobData);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
 export const singleFileUpload = async (data, options) => {
   const response = await axios.post(apiUrl + 'singleFile', data, options);
   return response.data;
 };
 
-/**
- * Re-runs AI analysis on an existing single document by ID.
- * @param {string} id MongoDB ObjectId of the document.
- * @returns {Promise<object>} Updated document record.
- */
 export const reanalyzeSingleFile = async (id) => {
   const response = await axios.post(apiUrl + 'reanalyze/' + encodeURIComponent(id));
   return response.data;
 };
 
-/**
- * Fetches the archive list of single documents (compact metadata by default).
- * @param {object} [params] Optional query parameters (`compact`, `category`, `q`).
- * @returns {Promise<Array<object>>} List of document metadata objects.
- */
 export const getSingleFiles = async (params = {}) => {
   const { data } = await axios.get(apiUrl + 'getSingleFiles', {
     params: { compact: true, ...params }
@@ -55,69 +78,77 @@ export const getSingleFiles = async (params = {}) => {
   return data;
 };
 
-/**
- * Fetches full details (including `extractedText`) for a single document by ID.
- * @param {string} id MongoDB ObjectId of the document.
- * @returns {Promise<object>} Full document record.
- */
 export const getSingleFileById = async (id) => {
   const { data } = await axios.get(apiUrl + 'singleFile/' + encodeURIComponent(id));
   return data;
 };
 
 /**
- * Uploads and analyzes a batch of documents under a collection title.
- * @param {FormData} data Multipart form payload containing `title` and `files`.
- * @param {object} [options] Optional Axios request configuration (e.g. `onUploadProgress`).
- * @returns {Promise<object>} Created batch collection record.
+ * Downloads a single document converted to DOCX, PDF, or XLSX.
+ * @param {string} id MongoDB ObjectId of the document.
+ * @param {'docx'|'pdf'|'xlsx'} format Target file format.
+ * @param {'document'|'report'} mode Export content mode.
+ * @param {string} [fallbackName] Default filename if header is absent.
  */
+export const exportSingleFile = async (id, format = 'docx', mode = 'report', fallbackName = 'document') => {
+  const response = await axios.get(apiUrl + 'singleFile/' + encodeURIComponent(id) + '/export', {
+    params: { format, mode },
+    responseType: 'blob'
+  });
+  const suffix = mode === 'report' ? '-report' : '';
+  const defaultFile = `${fallbackName.replace(/\.[^/.]+$/, '') || 'document'}${suffix}.${format}`;
+  const filename = extractFilenameFromDisposition(response.headers['content-disposition'], defaultFile);
+  triggerBrowserDownload(response.data, filename);
+  return filename;
+};
+
 export const multipleFilesUpload = async (data, options) => {
   const response = await axios.post(apiUrl + 'multipleFiles', data, options);
   return response.data;
 };
 
-/**
- * Fetches all batch document collections.
- * @returns {Promise<Array<object>>} List of batch collection records.
- */
 export const getMultipleFiles = async () => {
   const { data } = await axios.get(apiUrl + 'getMultipleFiles');
   return data;
 };
 
 /**
- * Deletes a single document record by ID.
- * @param {string} id MongoDB ObjectId of the document.
- * @returns {Promise<object>} Deletion confirmation payload.
+ * Downloads a batch collection report in XLSX, DOCX, or PDF format.
+ * @param {string} id MongoDB ObjectId of the batch collection.
+ * @param {'xlsx'|'docx'|'pdf'} format Target file format.
+ * @param {string} [fallbackTitle] Default collection title.
  */
+export const exportMultipleFile = async (id, format = 'xlsx', fallbackTitle = 'batch-collection') => {
+  const response = await axios.get(apiUrl + 'multipleFiles/' + encodeURIComponent(id) + '/export', {
+    params: { format },
+    responseType: 'blob'
+  });
+  const defaultFile = `${fallbackTitle.replace(/\.[^/.]+$/, '') || 'batch-collection'}-batch.${format}`;
+  const filename = extractFilenameFromDisposition(response.headers['content-disposition'], defaultFile);
+  triggerBrowserDownload(response.data, filename);
+  return filename;
+};
+
 export const deleteSingleFile = async (id) => {
   const { data } = await axios.delete(apiUrl + encodeURIComponent(id));
   return data;
 };
 
-/**
- * Deletes a batch document collection by ID.
- * @param {string} id MongoDB ObjectId of the batch collection.
- * @returns {Promise<object>} Deletion confirmation payload.
- */
 export const deleteMultipleFile = async (id) => {
   const { data } = await axios.delete(apiUrl + 'multipleFiles/' + encodeURIComponent(id));
   return data;
 };
 
-/**
- * Fetches aggregate archive statistics from the backend.
- * @returns {Promise<object>} Archive statistics payload.
- */
 export const getStats = async () => {
   const { data } = await axios.get(apiUrl + 'stats');
   return data;
 };
 
-/**
- * Checks backend API, database, and Gemini AI configuration health.
- * @returns {Promise<object>} Health status payload.
- */
+export const compareDocuments = async (sourceId, targetId) => {
+  const { data } = await axios.post(apiUrl + "compare", { sourceId, targetId });
+  return data;
+};
+
 export const getHealth = async () => {
   const { data } = await axios.get(apiUrl + 'health');
   return data;
