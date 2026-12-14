@@ -289,13 +289,13 @@ const buildContextualVisuals = (doc) => {
   if (Array.isArray(doc.contextualMetrics) && doc.contextualMetrics.length > 0) {
     const ctxType = String(doc.documentContext || "general");
     const badgeMap = {
-      flight_itinerary: "Context: Flight / Travel (AI)",
-      travel: "Context: Travel / Ticket (AI)",
-      resume: "Context: Resume / Profile (AI)",
-      financial_billing: "Context: Financial / Billing (AI)",
-      legal_contract: "Context: Legal / Contract (AI)",
-      technical_spec: "Context: Technical Spec (AI)",
-      academic_paper: "Context: Academic / Research (AI)",
+      flight_itinerary: "Flight & Travel",
+      travel: "Travel & Tickets",
+      resume: "Candidate Profile",
+      financial_billing: "Financial Overview",
+      legal_contract: "Legal & Terms",
+      technical_spec: "Technical Specs",
+      academic_paper: "Academic Summary",
     };
     const cards = doc.contextualMetrics
       .filter((m) => m && m.label && m.value)
