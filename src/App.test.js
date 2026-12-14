@@ -181,7 +181,7 @@ test("renders candidate profile metrics for resume document", async () => {
       category: "Technical Documentation",
       documentContext: "resume",
       contextualMetrics: [
-        { label: "Profile Volume", value: "310 words", unit: "words", kind: "resume" },
+        { label: "Profile Volume", value: "310", unit: "words", kind: "resume" },
         { label: "Contact Phone", value: "312.555.0110", unit: "contact", kind: "resume" },
       ],
       summary: "Candidate profile and work history summary.",
@@ -192,6 +192,7 @@ test("renders candidate profile metrics for resume document", async () => {
   ]);
 
   render(<App />);
-  expect(await screen.findByText(/Profile Volume/i)).toBeInTheDocument();
+  const badges = await screen.findAllByText(/^Candidate Profile$/i);
+  expect(badges.length).toBeGreaterThan(0);
   expect(await screen.findByText(/312.555.0110/i)).toBeInTheDocument();
 });
