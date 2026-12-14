@@ -283,6 +283,100 @@ const buildBatchCrossAnalytics = (batch) => {
   };
 };
 
+const buildContextualVisuals = (doc) => {
+  if (!doc) return null;
+  const text = String(doc.extractedText || "");
+  const summary = String(doc.summary || "");
+  const title = String(doc.fileName || "");
+  const hay = `${title}\n${summary}\n${text.slice(0, 4000)}`;
+
+  const isFlight =
+    /\b(flight|boarding pass|airline|airport|departure|arrival|terminal|gate|layover|aircraft| авиабилет|рейс|вылет|прил[её]т|аэропорт|перел[её]т)\b/i.test(
+      hay
+    );
+
+  if (isFlight) {
+    const durMatch =
+      hay.match(/\b(\d{1,2})\s*(?:h|hr|hrs|hours?|ч|час(?:а|ов)?)\s*(?:(\d{1,2})\s*(?:m|min|mins|minutes?|м|мин(?:ут(?:ы)?)?))?/i) ||
+      hay.match(/duration[^\n\r]{0,30}?(\d{1,2}[:h]\d{0,2})/i);
+    const routeMatch =
+      hay.match(/\b([A-Z]{3})\s*(?:->|→|-|to|—)\s*([A-Z]{3})\b/) ||
+      hay.match(/(?:from|из)\s+([A-Za-zА-Яа-яЁё\s-]{2,22}?)\s+(?:to|в|до)\s+([A-Za-zА-Яа-яЁё\s-]{2,22}?)(?:[.,;\n]|$)/i);
+    const times = Array.from(hay.matchAll(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g)).map((m) => m[0]);
+
+    const cards = [];
+    if (durMatch) {
+      const hPart = durMatch[1] ? `${durMatch[1]}h` : "";
+      const mPart = durMatch[2] ? ` ${durMatch[2]}m` : "";
+      cards.push({
+        label: "Flight Duration",
+        value: `${hPart}${mPart}`.trim(),
+        sub: "Detected from itinerary context",
+        accent: "flight",
+      });
+    } else if (times.length >= 2) {
+      cards.push({
+        label: "Schedule Window",
+        value: `${times[0]} → ${times[1]}`,
+        sub: "Departure to arrival time",
+        accent: "flight",
+      });
+    }
+
+    if (routeMatch) {
+      cards.push({
+        label: "Route",
+        value: `${String(routeMatch[1]).trim()} → ${String(routeMatch[2]).trim()}`,
+        sub: "Origin to destination",
+        accent: "flight",
+      });
+    }
+
+    if (times.length >= 2 && !durMatch) {
+      cards.push({
+        label: "Timestamps",
+        value: `${times[0]} / ${times[1]}`,
+        sub: "Recorded times in ticket",
+        accent: "flight",
+      });
+    }
+
+    if (cards.length > 0) {
+      return {
+        contextType: "flight",
+        badge: "Context: Flight / Travel",
+        cards: cards.slice(0, 3),
+      };
+    }
+  }
+
+  const isFinancial =
+    doc.category === "Financial Report" ||
+    /\b(invoice|total|amount due|subtotal|tax|vat|usd|eur|pln|kzt|руб|сч[её]т|итого|оплата|сумма)\b/i.test(
+      hay
+    );
+
+  if (isFinancial) {
+    const moneyMatches = Array.from(
+      hay.matchAll(/(?:[$€£]|USD|EUR|PLN|KZT|RUB)\s*\d[\d,\s.]*|\d[\d,\s.]*\s*(?:USD|EUR|PLN|KZT|RUB|\$|€|£)/gi)
+    ).map((m) => m[0].trim());
+    if (moneyMatches.length > 0) {
+      return {
+        contextType: "financial",
+        badge: "Context: Financial / Billing",
+        cards: moneyMatches.slice(0, 3).map((amt, i) => ({
+          label: i === 0 ? "Primary Amount" : `Amount #${i + 1}`,
+          value: amt,
+          sub: "Extracted financial figure",
+          accent: "finance",
+        })),
+      };
+    }
+  }
+
+  return null;
+};
+
 function App() {
   const [singleFiles, setSingleFiles] = useState([]);
   const [multipleFiles, setMultipleFiles] = useState([]);
@@ -658,6 +752,7 @@ ${paragraphs}
   const integrityAudit = buildIntegrityReport(selectedDoc);
   const structureUnits = deriveStructureUnits(selectedDoc);
   const multiChunkSummaries = buildMultiChunkSummaries(selectedDoc, structureUnits);
+  const contextualVisuals = buildContextualVisuals(selectedDoc);
   const activeChunk =
     selectedChunkIndex !== null
       ? multiChunkSummaries.find((c) => c.index === selectedChunkIndex) || null
@@ -943,6 +1038,22 @@ ${paragraphs}
               </div>
             ) : (
               <div className="spotlight-body">
+                {contextualVisuals && (
+                  <div className="contextual-visual-panel" aria-label="Contextual Visual Metrics">
+                    <div className="contextual-visual-header">
+                      <span className="box-label">{contextualVisuals.badge}</span>
+                    </div>
+                    <div className="contextual-visual-grid">
+                      {contextualVisuals.cards.map((card, idx) => (
+                        <div key={idx} className={`contextual-metric-card accent-${card.accent}`}>
+                          <div className="contextual-metric-label">{card.label}</div>
+                          <div className="contextual-metric-value">{card.value}</div>
+                          <div className="contextual-metric-sub">{card.sub}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div className="analysis-grid">
                   <div className="analysis-block">
                     <span className="box-label">Summary</span>
