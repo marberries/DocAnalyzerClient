@@ -149,3 +149,26 @@ test("renders multi-chunk coverage summaries for document text", async () => {
   const heading = await screen.findByText(/Multi-Chunk Coverage/i);
   expect(heading).toBeInTheDocument();
 });
+
+test("renders contextual metrics cards for selected document", async () => {
+  api.getSingleFiles.mockResolvedValue([
+    {
+      _id: "doc-travel-1",
+      fileName: "sbb-ticket.pdf",
+      category: "General Document",
+      documentContext: "travel",
+      contextualMetrics: [
+        { label: "Ticket Fare", value: "CHF 124.00", unit: "fare", kind: "travel" },
+        { label: "Travel Date", value: "11.09.2006", unit: "date", kind: "travel" },
+      ],
+      summary: "Swiss rail pass summary.",
+      keywords: ["sbb", "ticket"],
+      wordCount: 120,
+      aiAnalyzed: true,
+    },
+  ]);
+
+  render(<App />);
+  expect(await screen.findByText(/Ticket Fare/i)).toBeInTheDocument();
+  expect(await screen.findByText(/CHF 124\.00/i)).toBeInTheDocument();
+});
