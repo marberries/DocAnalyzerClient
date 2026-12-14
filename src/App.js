@@ -437,6 +437,40 @@ function App() {
   const searchInputRef = useRef(null);
   const exportMenuRef = useRef(null);
 
+  const handleSingleAnalyzed = (createdDoc) => {
+    setApiConnected(true);
+    if (!createdDoc) return;
+    setCopiedText(false);
+    setCompareResult(null);
+    setSelectedDoc(createdDoc);
+    if (createdDoc._id) {
+      setSingleFiles((prev) => {
+        const exists = prev.some((item) => item._id === createdDoc._id);
+        return exists
+          ? prev.map((item) => (item._id === createdDoc._id ? createdDoc : item))
+          : [createdDoc, ...prev];
+      });
+    }
+  };
+
+  const handleBatchAnalyzed = (createdBatch) => {
+    setApiConnected(true);
+    if (!createdBatch) return;
+    setCopiedText(false);
+    setCompareResult(null);
+    if (createdBatch._id) {
+      setMultipleFiles((prev) => {
+        const exists = prev.some((item) => item._id === createdBatch._id);
+        return exists
+          ? prev.map((item) => (item._id === createdBatch._id ? createdBatch : item))
+          : [createdBatch, ...prev];
+      });
+    }
+    if (Array.isArray(createdBatch.files) && createdBatch.files.length > 0) {
+      setSelectedDoc({ ...createdBatch.files[0], _fromBatch: true });
+    }
+  };
+
   const selectDocument = async (doc, isBatchItem = false) => {
     setCopiedText(false);
     setExportMenuOpen(false);
@@ -820,7 +854,7 @@ ${paragraphs}
       </header>
 
       <main className="workspace">
-        <FileUploadScreen onBatchAnalyzed="{handleBatchAnalyzed}" onSingleAnalyzed="{handleSingleAnalyzed}"/>
+        <FileUploadScreen onBatchAnalyzed={handleBatchAnalyzed} onSingleAnalyzed={handleSingleAnalyzed}/>
 
         <div className="content-column">
           <section className="result-spotlight">
