@@ -172,3 +172,26 @@ test("renders contextual metrics cards for selected document", async () => {
   expect(await screen.findByText(/Ticket Fare/i)).toBeInTheDocument();
   expect(await screen.findByText(/CHF 124\.00/i)).toBeInTheDocument();
 });
+
+test("renders candidate profile metrics for resume document", async () => {
+  api.getSingleFiles.mockResolvedValue([
+    {
+      _id: "doc-resume-1",
+      fileName: "Bauyrzhan Marat.docx",
+      category: "Technical Documentation",
+      documentContext: "resume",
+      contextualMetrics: [
+        { label: "Profile Volume", value: "310 words", unit: "words", kind: "resume" },
+        { label: "Contact Phone", value: "312.555.0110", unit: "contact", kind: "resume" },
+      ],
+      summary: "Candidate profile and work history summary.",
+      keywords: ["resume", "profile"],
+      wordCount: 310,
+      aiAnalyzed: true,
+    },
+  ]);
+
+  render(<App />);
+  expect(await screen.findByText(/Profile Volume/i)).toBeInTheDocument();
+  expect(await screen.findByText(/312.555.0110/i)).toBeInTheDocument();
+});
