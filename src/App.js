@@ -290,6 +290,8 @@ const buildContextualVisuals = (doc) => {
     const ctxType = String(doc.documentContext || "general");
     const badgeMap = {
       flight_itinerary: "Context: Flight / Travel (AI)",
+      travel: "Context: Travel / Ticket (AI)",
+      resume: "Context: Resume / Profile (AI)",
       financial_billing: "Context: Financial / Billing (AI)",
       legal_contract: "Context: Legal / Contract (AI)",
       technical_spec: "Context: Technical Spec (AI)",
@@ -297,6 +299,7 @@ const buildContextualVisuals = (doc) => {
     };
     const cards = doc.contextualMetrics
       .filter((m) => m && m.label && m.value)
+      .filter((m) => !/fraternity/i.test(String(m.label) + " " + String(m.value)))
       .slice(0, 3)
       .map((m) => ({
         label: String(m.label),
