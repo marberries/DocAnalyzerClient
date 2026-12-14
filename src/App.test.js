@@ -196,3 +196,26 @@ test("renders candidate profile metrics for resume document", async () => {
   expect(badges.length).toBeGreaterThan(0);
   expect(await screen.findByText(/312.555.0110/i)).toBeInTheDocument();
 });
+
+test("filters out fraternity label from contextual metrics cards", async () => {
+  api.getSingleFiles.mockResolvedValue([
+    {
+      _id: "doc-filter-1",
+      fileName: "profile-clean.pdf",
+      category: "General Document",
+      documentContext: "resume",
+      contextualMetrics: [
+        { label: "Fraternity / Campus", value: "Sigma Phi", unit: "org", kind: "resume" },
+        { label: "Profile Volume", value: "290", unit: "words", kind: "resume" },
+      ],
+      summary: "Resume metrics filtering test.",
+      keywords: ["resume"],
+      wordCount: 290,
+      aiAnalyzed: true,
+    },
+  ]);
+
+  render(<App />);
+  expect(await screen.findByText(/Profile Volume/i)).toBeInTheDocument();
+  expect(screen.queryByText(/Fraternity \/ Campus/i)).not.toBeInTheDocument();
+});
