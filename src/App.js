@@ -285,6 +285,39 @@ const buildBatchCrossAnalytics = (batch) => {
 
 const buildContextualVisuals = (doc) => {
   if (!doc) return null;
+
+  if (Array.isArray(doc.contextualMetrics) && doc.contextualMetrics.length > 0) {
+    const ctxType = String(doc.documentContext || "general");
+    const badgeMap = {
+      flight_itinerary: "Context: Flight / Travel (AI)",
+      financial_billing: "Context: Financial / Billing (AI)",
+      legal_contract: "Context: Legal / Contract (AI)",
+      technical_spec: "Context: Technical Spec (AI)",
+      academic_paper: "Context: Academic / Research (AI)",
+    };
+    const cards = doc.contextualMetrics
+      .filter((m) => m && m.label && m.value)
+      .slice(0, 3)
+      .map((m) => ({
+        label: String(m.label),
+        value: String(m.value),
+        sub: m.unit ? `Unit: ${m.unit}` : "Extracted by AI context",
+        accent:
+          m.kind === "flight" || ctxType === "flight_itinerary"
+            ? "flight"
+            : m.kind === "finance" || ctxType === "financial_billing"
+            ? "finance"
+            : "flight",
+      }));
+    if (cards.length > 0) {
+      return {
+        contextType: ctxType,
+        badge: badgeMap[ctxType] || `Context: ${ctxType} (AI)`,
+        cards,
+      };
+    }
+  }
+
   const text = String(doc.extractedText || "");
   const summary = String(doc.summary || "");
   const title = String(doc.fileName || "");
