@@ -266,3 +266,13 @@ test("renders AI coverage meter and resets search filter via Clear Filters", asy
   expect(input.value).toBe("");
   expect((await screen.findAllByText("contract_sample.txt")).length).toBeGreaterThan(0);
 });
+
+test("renders document context pill and interactive archive selection", async () => {
+  render(<App />);
+  expect(await screen.findByText("Legal / Contract")).toBeInTheDocument();
+  const matches = await screen.findAllByText("invoice.txt");
+  fireEvent.click(matches[matches.length - 1]);
+  await waitFor(() => {
+    expect(api.getSingleFileById).toHaveBeenCalledWith("doc-2");
+  });
+});
