@@ -432,14 +432,13 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [isReanalyzing, setIsReanalyzing] = useState(false);
   const [isLoadingText, setIsLoadingText] = useState(false);
-  const [copiedText, setCopiedText] = useState(false);
   const [selectedChunkIndex, setSelectedChunkIndex] = useState(null);
   const focusedChunkRef = React.useRef(null);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [exportingFormat, setExportingFormat] = useState('');
   const [exportNotice, setExportNotice] = useState('');
   const [exportingBatchKey, setExportingBatchKey] = useState("");
-  const [dryRunOpen, setDryRunOpen] = useState(false);
+  const [dryRunOpen] = useState(false);
   const [detailLevel, setDetailLevel] = useState("medium");
   const [compareTargetId, setCompareTargetId] = useState("");
   const [compareResult, setCompareResult] = useState(null);
@@ -451,7 +450,6 @@ function App() {
   const handleSingleAnalyzed = (createdDoc) => {
     setApiConnected(true);
     if (!createdDoc) return;
-    setCopiedText(false);
     setCompareResult(null);
     setSelectedDoc(createdDoc);
     if (createdDoc._id) {
@@ -467,7 +465,6 @@ function App() {
   const handleBatchAnalyzed = (createdBatch) => {
     setApiConnected(true);
     if (!createdBatch) return;
-    setCopiedText(false);
     setCompareResult(null);
     if (createdBatch._id) {
       setMultipleFiles((prev) => {
@@ -483,7 +480,6 @@ function App() {
   };
 
   const selectDocument = async (doc, isBatchItem = false) => {
-    setCopiedText(false);
     setExportMenuOpen(false);
     setExportNotice('');
     setCompareResult(null);
@@ -503,19 +499,6 @@ function App() {
       // Keep metadata view if full text fetch fails
     } finally {
       setIsLoadingText(false);
-    }
-  };
-
-  const handleCopyText = async () => {
-    if (!selectedDoc || !selectedDoc.extractedText) return;
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(selectedDoc.extractedText);
-        setCopiedText(true);
-        setTimeout(() => setCopiedText(false), 2000);
-      }
-    } catch (error) {
-      // Ignore clipboard permission errors
     }
   };
 
