@@ -440,7 +440,7 @@ function App() {
   const [exportNotice, setExportNotice] = useState('');
   const [exportingBatchKey, setExportingBatchKey] = useState("");
   const [dryRunOpen, setDryRunOpen] = useState(false);
-  const [detailLevel, setDetailLevel] = useState("deep");
+  const [detailLevel, setDetailLevel] = useState("medium");
   const [compareTargetId, setCompareTargetId] = useState("");
   const [compareResult, setCompareResult] = useState(null);
   const [isComparing, setIsComparing] = useState(false);
@@ -765,20 +765,7 @@ ${paragraphs}
     }
   };
 
-  const handleDelete = async (id, e) => {
-    if (e) e.stopPropagation();
-    try {
-      await deleteSingleFile(id);
-      const updated = singleFiles.filter((item) => item._id !== id);
-      setSingleFiles(updated);
-      if (selectedDoc && selectedDoc._id === id) {
-        if (updated.length > 0) selectDocument(updated[0]);
-        else setSelectedDoc(null);
-      }
-    } catch (error) {
-      alert('Failed to delete document.');
-    }
-  };
+  const handleDelete = async (id, e) => { if (e) e.stopPropagation(); try { await deleteSingleFile(id); const updated = singleFiles.filter((item) => item._id !== id); setSingleFiles(updated); if (selectedDoc && selectedDoc._id === id) { if (updated.length > 0) selectDocument(updated[0]); else setSelectedDoc(null); } showExportToast("Document deleted"); } catch (error) { const st = error && error.response ? error.response.status : 0; if (st === 404) { const updated = singleFiles.filter((item) => item._id !== id); setSingleFiles(updated); if (selectedDoc && selectedDoc._id === id) setSelectedDoc(updated[0] || null); showExportToast("Removed missing record"); return; } const msg = (error && error.response && error.response.data && error.response.data.error) || error.message || "Delete failed"; showExportToast("Delete error: " + msg); } };
 
   const handleDeleteBatch = async (id, e) => {
     if (e) e.stopPropagation();
@@ -875,9 +862,7 @@ ${paragraphs}
                   <>
                     <div className="spotlight-title-row">
                       <h2 className="spotlight-title">{selectedDoc.fileName}</h2>
-                      <span className="doc-type-pill">
-                        {selectedDoc.documentContext || selectedDoc.category || "General Document"}
-                      </span>
+                      {selectedDoc.documentContext && selectedDoc.documentContext !== "general" && (<span className="doc-type-pill">{({travel_ticket:"Travel / Ticket",flight_itinerary:"Flight Itinerary",resume_profile:"Resume / CV",financial_billing:"Financial / Billing",legal_contract:"Legal / Contract",technical_spec:"Technical Spec",academic_paper:"Academic Paper"}[selectedDoc.documentContext] || selectedDoc.documentContext)}</span>)}
                     </div>
                     <div className="doc-meta-line">
                       <span>{selectedDoc.category || 'General Document'}</span>
@@ -907,13 +892,7 @@ ${paragraphs}
                     </button>
                   )}
 
-                  <button
-                    type="button"
-                    className="btn-outline"
-                    onClick={() => setDryRunOpen((prev) => !prev)}
-                  >
-                    {dryRunOpen ? "Hide Preview" : "Export Preview"}
-                  </button>
+                  
 
                   <div className="export-dropdown" ref={exportMenuRef}>
                     <button
@@ -1097,13 +1076,7 @@ ${paragraphs}
                 <span className="integrity-chip">
                   <strong>Source:</strong> {integrityAudit.sourceLabel}
                 </span>
-                <span
-                  className={`integrity-chip ${
-                    integrityAudit.isPartialCoverage ? 'integrity-chip--warn' : ''
-                  }`}
-                >
-                  <strong>Coverage:</strong> {integrityAudit.coverageLabel}
-                </span>
+                
                 <span
                   className={`integrity-chip ${
                     integrityAudit.hasAnomalies ? 'integrity-chip--warn' : 'integrity-chip--ok'
@@ -1200,7 +1173,7 @@ ${paragraphs}
                       type="button"
                       className={`detail-level-btn ${detailLevel === lvl.id ? "is-active" : ""}`}
                       aria-pressed={detailLevel === lvl.id}
-                      onClick={() => setDetailLevel(lvl.id)}
+                      onClick={() => { setDetailLevel(lvl.id); if (lvl.id !== "deep") setSelectedChunkIndex(null); }}
                     >
                       {lvl.label}
                     </button>
@@ -1393,23 +1366,7 @@ ${paragraphs}
                     <div className="box-header-row">
                       <span className="box-label">Document Text</span>
                       <div className="text-actions-row">
-                        {activeChunk && (
-                          <button
-                            type="button"
-                            className="btn-copy"
-                            onClick={() => setSelectedChunkIndex(null)}
-                          >
-                            Clear Chunk Focus ({activeChunk.startChar}–{activeChunk.endChar})
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="btn-copy"
-                          disabled={!selectedDoc.extractedText || isLoadingText}
-                          onClick={handleCopyText}
-                        >
-                          {copiedText ? 'Copied' : 'Copy Text'}
-                        </button>
+                        {activeChunk && multiChunkSummaries.length > 1 && (<button type="button" className="btn-copy" onClick={() => setSelectedChunkIndex(null)}>Clear Chunk Focus ({activeChunk.startChar}–{activeChunk.endChar})</button>)}
                       </div>
                     </div>
                     <div className="extracted-text-box">
@@ -1417,7 +1374,7 @@ ${paragraphs}
                         'Loading text...'
                       ) : !selectedDoc.extractedText ? (
                         'No plain text content extracted.'
-                      ) : activeChunk ? (
+                      ) : activeChunk && multiChunkSummaries.length > 1 ? (
                         <>
                           {selectedDoc.extractedText.slice(0, activeChunk.startChar)}
                           <mark ref={focusedChunkRef} className="chunk-focus-mark">

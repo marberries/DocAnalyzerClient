@@ -79,11 +79,11 @@ test('lazy-loads full document text, displays integrity audit, and filters archi
 
   expect(await screen.findByText('Upload Document')).toBeInTheDocument();
   const textMatches = await screen.findAllByText('Full legal service agreement clauses.');
-  expect(textMatches.length).toBeGreaterThanOrEqual(2);
+  expect(textMatches.length).toBeGreaterThanOrEqual(1);
   expect(screen.getByText('Document Text')).toBeInTheDocument();
   expect(api.getSingleFileById).toHaveBeenCalledWith('doc-1');
   expect(screen.getByText('Native Text Layer')).toBeInTheDocument();
-  expect(screen.getByText('100% AI coverage')).toBeInTheDocument();
+  expect(screen.getByText('Clean UTF-8')).toBeInTheDocument();
 
   fireEvent.change(screen.getByPlaceholderText('Search documents... (/)'), {
     target: { value: 'invoice' },
@@ -146,6 +146,7 @@ test('switches to batch collections and exports batch as XLSX', async () => {
 
 test("renders multi-chunk coverage summaries for document text", async () => {
   render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Deep" }));
   const heading = await screen.findByText(/Multi-Chunk Coverage/i);
   expect(heading).toBeInTheDocument();
 });
@@ -238,10 +239,8 @@ test("switches description depth between Minimal, Medium, and Deep", async () =>
   });
 
   render(<App />);
-  expect(await screen.findByText(/Multi-Chunk Coverage/i)).toBeInTheDocument();
-  expect(screen.getByText("30-day notice clause")).toBeInTheDocument();
-
-  fireEvent.click(screen.getByRole("button", { name: "Medium" }));
+  expect(await screen.findByText("30-day notice clause")).toBeInTheDocument();
+  expect(screen.queryByText(/Multi-Chunk Coverage/i)).not.toBeInTheDocument();
   expect(screen.getByText("30-day notice clause")).toBeInTheDocument();
   expect(screen.queryByText(/Multi-Chunk Coverage/i)).not.toBeInTheDocument();
 
