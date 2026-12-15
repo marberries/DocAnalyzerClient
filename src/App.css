@@ -1456,3 +1456,17 @@ body {
   background: #e0f2fe;
   border-color: #7dd3fc;
 }
+
+/* Quick Document Actions */
+.quick-copy-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.btn-compact {
+  padding: 5px 10px;
+  font-size: 12px;
+}

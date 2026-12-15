@@ -276,3 +276,23 @@ test("renders document context pill and interactive archive selection", async ()
     expect(api.getSingleFileById).toHaveBeenCalledWith("doc-2");
   });
 });
+
+test("triggers quick copy actions for summary and document text", async () => {
+  const writeText = jest.fn().mockResolvedValue();
+  Object.defineProperty(navigator, "clipboard", {
+    value: { writeText },
+    configurable: true,
+  });
+
+  render(<App />);
+  const copySummaryBtn = await screen.findByRole("button", { name: "Copy Summary" });
+  fireEvent.click(copySummaryBtn);
+  expect(writeText).toHaveBeenCalledWith("Service agreement terms.");
+
+  const copyTextButtons = screen.getAllByRole("button", { name: "Copy Text" });
+  const copyTextBtn = copyTextButtons[copyTextButtons.length - 1];
+  fireEvent.click(copyTextBtn);
+  await waitFor(() => {
+    expect(writeText).toHaveBeenCalledWith("Full legal service agreement clauses.");
+  });
+});

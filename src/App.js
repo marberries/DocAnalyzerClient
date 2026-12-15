@@ -1140,6 +1140,35 @@ ${paragraphs}
               </div>
             ) : (
               <div className="spotlight-body" data-detail-level={detailLevel}>
+                <div className="quick-copy-bar" role="group" aria-label="Quick document actions">
+                  <button
+                    type="button"
+                    className="btn-outline btn-compact"
+                    onClick={() => {
+                      const summaryText = selectedDoc.summary || "";
+                      if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(summaryText).catch(() => {});
+                      }
+                      showExportToast("Summary copied");
+                    }}
+                  >
+                    Copy Summary
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-outline btn-compact"
+                    onClick={() => {
+                      const fullText = selectedDoc.extractedText || selectedDoc.summary || "";
+                      if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(fullText).catch(() => {});
+                      }
+                      showExportToast("Document text copied");
+                    }}
+                  >
+                    Copy Text
+                  </button>
+                </div>
+
                 <div className="detail-level-bar" role="group" aria-label="Description depth level">
                   <span className="detail-level-label">Description Depth:</span>
                   {[
