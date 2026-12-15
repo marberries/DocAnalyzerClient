@@ -252,3 +252,17 @@ test("switches description depth between Minimal, Medium, and Deep", async () =>
   fireEvent.click(screen.getByRole("button", { name: "Deep" }));
   expect(await screen.findByText(/Multi-Chunk Coverage/i)).toBeInTheDocument();
 });
+
+test("renders AI coverage meter and resets search filter via Clear Filters", async () => {
+  render(<App />);
+  expect(await screen.findByLabelText("AI text coverage progress")).toBeInTheDocument();
+
+  const input = screen.getByPlaceholderText("Search documents... (/)");
+  fireEvent.change(input, { target: { value: "nonexistent-xyz-query" } });
+
+  const clearBtn = await screen.findByRole("button", { name: "Clear Filters" });
+  fireEvent.click(clearBtn);
+
+  expect(input.value).toBe("");
+  expect((await screen.findAllByText("contract_sample.txt")).length).toBeGreaterThan(0);
+});

@@ -106,10 +106,17 @@ const buildIntegrityReport = (doc) => {
     }
   }
 
+  const coveragePct = totalChars > 0
+    ? (doc.aiAnalyzed ? Math.max(1, Math.min(100, Math.round((analyzedChars / totalChars) * 100))) : 0)
+    : 0;
+
   return {
     sourceLabel,
     coverageLabel,
     isPartialCoverage,
+    totalChars,
+    analyzedChars,
+    coveragePct,
     anomalies,
     hasAnomalies: anomalies.length > 0,
   };
@@ -866,7 +873,12 @@ ${paragraphs}
               <div className="spotlight-heading-group">
                 {selectedDoc ? (
                   <>
-                    <h2 className="spotlight-title">{selectedDoc.fileName}</h2>
+                    <div className="spotlight-title-row">
+                      <h2 className="spotlight-title">{selectedDoc.fileName}</h2>
+                      <span className="doc-type-pill">
+                        {selectedDoc.documentContext || selectedDoc.category || "General Document"}
+                      </span>
+                    </div>
                     <div className="doc-meta-line">
                       <span>{selectedDoc.category || 'General Document'}</span>
                       <span className="meta-sep">·</span>
@@ -1057,6 +1069,25 @@ ${paragraphs}
                       ? `Audit notices: ${dryRunPreview.warningCount} (review before exporting)`
                       : "Audit status: ready for clean export"}
                   </span>
+                </div>
+              </div>
+            )}
+
+            {selectedDoc && integrityAudit && integrityAudit.totalChars > 0 && (
+              <div className="coverage-meter" aria-label="AI text coverage progress">
+                <div className="coverage-meter-head">
+                  <span>AI Coverage</span>
+                  <span>
+                    {integrityAudit.analyzedChars.toLocaleString("en-US")} /{" "}
+                    {integrityAudit.totalChars.toLocaleString("en-US")} chars (
+                    {integrityAudit.coveragePct}%)
+                  </span>
+                </div>
+                <div className="coverage-meter-track">
+                  <div
+                    className={`coverage-meter-fill ${integrityAudit.isPartialCoverage ? "is-partial" : "is-full"}`}
+                    style={{ width: `${Math.max(0, Math.min(100, integrityAudit.coveragePct))}%` }}
+                  />
                 </div>
               </div>
             )}
@@ -1428,7 +1459,21 @@ ${paragraphs}
                 {loading ? (
                   <div className="empty-state">Loading documents...</div>
                 ) : filteredSingleFiles.length === 0 ? (
-                  <div className="empty-state">No matching documents.</div>
+                  <div className="empty-state">
+                    No matching documents.{" "}
+                    {(searchQuery.trim() || selectedCategory !== "All") && (
+                      <button
+                        type="button"
+                        className="btn-inline-reset"
+                        onClick={() => {
+                          setSearchQuery("");
+                          setSelectedCategory("All");
+                        }}
+                      >
+                        Clear Filters
+                      </button>
+                    )}
+                  </div>
                 ) : (
                   <div className="archive-list">
                     {filteredSingleFiles.map((file) => {
