@@ -433,6 +433,7 @@ function App() {
   const [exportNotice, setExportNotice] = useState('');
   const [exportingBatchKey, setExportingBatchKey] = useState("");
   const [dryRunOpen, setDryRunOpen] = useState(false);
+  const [detailLevel, setDetailLevel] = useState("deep");
   const [compareTargetId, setCompareTargetId] = useState("");
   const [compareResult, setCompareResult] = useState(null);
   const [isComparing, setIsComparing] = useState(false);
@@ -1107,7 +1108,25 @@ ${paragraphs}
                 Upload a file on the left or choose an existing document from the archive below.
               </div>
             ) : (
-              <div className="spotlight-body">
+              <div className="spotlight-body" data-detail-level={detailLevel}>
+                <div className="detail-level-bar" role="group" aria-label="Description depth level">
+                  <span className="detail-level-label">Description Depth:</span>
+                  {[
+                    { id: "minimal", label: "Minimal" },
+                    { id: "medium", label: "Medium" },
+                    { id: "deep", label: "Deep" },
+                  ].map((lvl) => (
+                    <button
+                      key={lvl.id}
+                      type="button"
+                      className={`detail-level-btn ${detailLevel === lvl.id ? "is-active" : ""}`}
+                      aria-pressed={detailLevel === lvl.id}
+                      onClick={() => setDetailLevel(lvl.id)}
+                    >
+                      {lvl.label}
+                    </button>
+                  ))}
+                </div>
                 {contextualVisuals && (
                   <div className="contextual-visual-panel" aria-label="Contextual Visual Metrics">
                     <div className="contextual-visual-header">
@@ -1131,7 +1150,7 @@ ${paragraphs}
                       {selectedDoc.summary || 'No summary generated.'}
                     </p>
 
-                    {selectedDoc.keyFindings && selectedDoc.keyFindings.length > 0 && (
+                    {detailLevel !== "minimal" && selectedDoc.keyFindings && selectedDoc.keyFindings.length > 0 && (
                       <>
                         <span className="box-label findings-heading">
                           Key Takeaways
@@ -1144,7 +1163,7 @@ ${paragraphs}
                       </>
                     )}
 
-                    {selectedDoc.extractedEntities && selectedDoc.extractedEntities.length > 0 && (
+                    {detailLevel !== "minimal" && selectedDoc.extractedEntities && selectedDoc.extractedEntities.length > 0 && (
                       <>
                         <span className="box-label findings-heading">
                           Extracted Facts
@@ -1164,7 +1183,7 @@ ${paragraphs}
                       </>
                     )}
 
-                    {selectedDoc.keywords && selectedDoc.keywords.length > 0 && (
+                    {detailLevel !== "minimal" && selectedDoc.keywords && selectedDoc.keywords.length > 0 && (
                       <div className="keyword-row">
                         {selectedDoc.keywords.map((kw, idx) => (
                           <button
@@ -1180,7 +1199,7 @@ ${paragraphs}
                     )}
                   </div>
 
-                    {structureUnits.length > 0 && (
+                    {detailLevel === "deep" && structureUnits.length > 0 && (
                       <div className="structure-block">
                         <span className="box-label findings-heading">
                           Document Sections ({structureUnits.length})
@@ -1199,6 +1218,7 @@ ${paragraphs}
                       </div>
                     )}
 
+                    {detailLevel === "deep" && (
                     <div className="structure-block multi-chunk-block">
                       <span className="box-label findings-heading">
                         Multi-Chunk Coverage ({multiChunkSummaries.length})
@@ -1239,8 +1259,9 @@ ${paragraphs}
                         </div>
                       )}
                     </div>
+                    )}
 
-                    {canUseServerSingleExport && singleFiles.filter((f) => f._id !== selectedDoc._id).length > 0 && (
+                    {detailLevel === "deep" && canUseServerSingleExport && singleFiles.filter((f) => f._id !== selectedDoc._id).length > 0 && (
                     <div className="compare-box">
                         <span className="box-label">Compare With Another Version</span>
                         <div className="compare-controls">

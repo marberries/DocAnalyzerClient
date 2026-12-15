@@ -219,3 +219,36 @@ test("filters out fraternity label from contextual metrics cards", async () => {
   expect(await screen.findByText(/Profile Volume/i)).toBeInTheDocument();
   expect(screen.queryByText(/Fraternity \/ Campus/i)).not.toBeInTheDocument();
 });
+
+test("switches description depth between Minimal, Medium, and Deep", async () => {
+  api.getSingleFileById.mockResolvedValue({
+    _id: "doc-1",
+    fileName: "contract_sample.txt",
+    category: "Legal / Contract",
+    wordCount: 120,
+    fileSize: "2.4 KB",
+    totalChars: 240,
+    analyzedChars: 240,
+    anomalies: [],
+    summary: "Service agreement terms.",
+    keyFindings: ["30-day notice clause"],
+    keywords: ["contract", "agreement"],
+    extractedText: "First paragraph.\n\nSecond paragraph with extra details.",
+    aiAnalyzed: true,
+  });
+
+  render(<App />);
+  expect(await screen.findByText(/Multi-Chunk Coverage/i)).toBeInTheDocument();
+  expect(screen.getByText("30-day notice clause")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Medium" }));
+  expect(screen.getByText("30-day notice clause")).toBeInTheDocument();
+  expect(screen.queryByText(/Multi-Chunk Coverage/i)).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Minimal" }));
+  expect(screen.queryByText("30-day notice clause")).not.toBeInTheDocument();
+  expect(screen.queryByText(/Multi-Chunk Coverage/i)).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Deep" }));
+  expect(await screen.findByText(/Multi-Chunk Coverage/i)).toBeInTheDocument();
+});
