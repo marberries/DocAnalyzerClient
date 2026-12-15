@@ -1503,3 +1503,6 @@ body {
 
 /* crisp-window-borders */
 .upload-panel,.result-spotlight,.registry-panel{background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 1px 3px rgba(15,23,42,.06)}.analysis-block,.structure-block,.compare-box,.contextual-visual-panel,.doc-kpi-strip,.detail-level-bar,.archive-row,.doc-card{border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc}.extracted-text-box{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:14px}
+
+/* keyboard-focus-ring */
+.btn-delete:focus-visible,.btn-outline:focus-visible,.btn-primary:focus-visible,.detail-level-btn:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
