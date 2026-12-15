@@ -1470,3 +1470,33 @@ body {
   padding: 5px 10px;
   font-size: 12px;
 }
+
+/* Document KPI Strip */
+.doc-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.doc-kpi-item {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.doc-kpi-label {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  margin-bottom: 2px;
+}
+
+.doc-kpi-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+}

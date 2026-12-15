@@ -1169,6 +1169,25 @@ ${paragraphs}
                   </button>
                 </div>
 
+                <div className="doc-kpi-strip" aria-label="Document summary metrics">
+                  <div className="doc-kpi-item">
+                    <span className="doc-kpi-label">Words</span>
+                    <span className="doc-kpi-value">{(selectedDoc.wordCount || 0).toLocaleString("en-US")}</span>
+                  </div>
+                  <div className="doc-kpi-item">
+                    <span className="doc-kpi-label">Size</span>
+                    <span className="doc-kpi-value">{selectedDoc.fileSize || "—"}</span>
+                  </div>
+                  <div className="doc-kpi-item">
+                    <span className="doc-kpi-label">Added</span>
+                    <span className="doc-kpi-value">{formatDate(selectedDoc.createdAt)}</span>
+                  </div>
+                  <div className="doc-kpi-item">
+                    <span className="doc-kpi-label">AI Status</span>
+                    <span className="doc-kpi-value">{selectedDoc.aiAnalyzed ? "Analyzed" : "Local"}</span>
+                  </div>
+                </div>
+
                 <div className="detail-level-bar" role="group" aria-label="Description depth level">
                   <span className="detail-level-label">Description Depth:</span>
                   {[

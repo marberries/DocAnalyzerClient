@@ -296,3 +296,12 @@ test("triggers quick copy actions for summary and document text", async () => {
     expect(writeText).toHaveBeenCalledWith("Full legal service agreement clauses.");
   });
 });
+
+test("renders document summary metrics strip for selected document", async () => {
+  render(<App />);
+  const strip = await screen.findByLabelText("Document summary metrics");
+  expect(strip).toBeInTheDocument();
+  expect(strip).toHaveTextContent("120");
+  expect(strip).toHaveTextContent("2.4 KB");
+  expect(strip).toHaveTextContent("Analyzed");
+});
