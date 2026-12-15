@@ -304,3 +304,15 @@ test("renders document summary metrics strip for selected document", async () =>
   expect(strip).toHaveTextContent("2.4 KB");
   expect(strip).toHaveTextContent("Analyzed");
 });
+
+test("deletes document from archive and updates active spotlight", async () => {
+  if (jest.isMockFunction(api.deleteSingleFile)) {
+    api.deleteSingleFile.mockResolvedValue({ message: "Deleted" });
+  }
+  render(<App />);
+  expect(await screen.findByText("Upload Document")).toBeInTheDocument();
+  const deleteBtns = await screen.findAllByRole("button", { name: "Delete" });
+  fireEvent.click(deleteBtns[0]);
+  expect(await screen.findByText("Document deleted")).toBeInTheDocument();
+  expect(screen.queryByText("contract_sample.txt")).not.toBeInTheDocument();
+});
