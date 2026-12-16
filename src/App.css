@@ -1511,3 +1511,6 @@ body {
 .step-badge{font-size:11px;font-weight:600;color:#1d4ed8;background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;padding:2px 8px}.result-spotlight:not(:has(.spotlight-body)) .spotlight-actions{display:none}
 
 .step-badge{font-size:11px;font-weight:600;color:#1d4ed8;background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;padding:2px 8px}.text-find-input{border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font-size:12px;width:160px}.text-highlight{background:#fef08a;padding:0 2px;border-radius:3px}.btn-delete.is-confirming{background:#dc2626;color:#fff}
+
+/* v1.6.0-polish */
+.text-actions-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
