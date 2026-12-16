@@ -155,3 +155,6 @@ export const getHealth = async () => {
 };
 
 export const clearAllDocuments = async () => { const b = (process.env.REACT_APP_API_URL || "http://localhost:8080/api").replace(/\/$/, ""); return (await axios.delete(`${b}/clearAll`)).data; };
+
+export const fetchDocumentAnalytics=async(id)=>{const b=(process.env.REACT_APP_API_URL||"http://localhost:8080/api").replace(/\/$/,"");return(await axios.get(`${b}/singleFile/${id}/analytics`)).data;};
+export const redactDocumentText=async(id)=>{const b=(process.env.REACT_APP_API_URL||"http://localhost:8080/api").replace(/\/$/,"");return(await axios.post(`${b}/singleFile/${id}/redact`)).data;};
