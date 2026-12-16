@@ -1506,3 +1506,6 @@ body {
 
 /* keyboard-focus-ring */
 .btn-delete:focus-visible,.btn-outline:focus-visible,.btn-primary:focus-visible,.detail-level-btn:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+
+/* step-badges-and-empty-state */
+.step-badge{font-size:11px;font-weight:600;color:#1d4ed8;background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;padding:2px 8px}.result-spotlight:not(:has(.spotlight-body)) .spotlight-actions{display:none}

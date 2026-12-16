@@ -316,3 +316,10 @@ test("deletes document from archive and updates active spotlight", async () => {
   expect(await screen.findByText("Document deleted")).toBeInTheDocument();
   expect(screen.queryByText("contract_sample.txt")).not.toBeInTheDocument();
 });
+
+test("renders clear onboarding guide when archive is empty", async () => {
+  api.getSingleFiles.mockResolvedValueOnce([]);
+  render(<App />);
+  expect(await screen.findByText("Ready to Analyze")).toBeInTheDocument();
+  expect(screen.getByText(/Step 1 · Upload/i)).toBeInTheDocument();
+});

@@ -858,7 +858,7 @@ ${paragraphs}
                     </div>
                   </>
                 ) : (
-                  <h2 className="spotlight-title">Select a document</h2>
+                  <div><h2 className="spotlight-title">Ready to Analyze</h2><p className="doc-meta-line">Step 2 · Upload a file on the left to extract text, summary &amp; keywords</p></div>
                 )}
               </div>
 

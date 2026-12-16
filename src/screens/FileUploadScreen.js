@@ -139,7 +139,7 @@ const FileUploadScreen = ({ onSingleAnalyzed, onBatchAnalyzed }) => {
   return (
     <aside className="upload-panel">
       <div className="panel-header-row">
-        <h2 className="panel-title">Upload Document</h2>
+        <h2 className="panel-title">Upload Document</h2><span className="step-badge">Step 1 · Upload</span>
         <div className="mode-switch">
           <button
             type="button"
