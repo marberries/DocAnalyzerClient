@@ -1,3 +1,5 @@
+import { computeTextMetrics } from "./utils/textMetrics";
+import { downloadMarkdownReport } from "./utils/downloadHelper";
 import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 import FileUploadScreen from './screens/FileUploadScreen';
@@ -421,6 +423,7 @@ const buildContextualVisuals = (doc) => {
 };
 
 const hlText=(t,q)=>{const a=String(t||""),b=String(q||"").trim();if(!b)return a;const l=a.toLowerCase(),k=b.toLowerCase(),r=[];let i=0,p=l.indexOf(k,0),n=0;while(p!==-1){if(p>i)r.push(a.slice(i,p));r.push(<mark key={n++} className="text-highlight">{a.slice(p,p+b.length)}</mark>);i=p+b.length;p=l.indexOf(k,i);}if(i<a.length)r.push(a.slice(i));return r;};function App() {
+  React.useEffect(()=>{const h=e=>{if(e.key==="Escape"){setSearchQuery("");setDocQ("");setExportMenuOpen(false);}};window.addEventListener("keydown",h);return()=>window.removeEventListener("keydown",h);},[]);
   const [singleFiles, setSingleFiles] = useState([]);
   const [multipleFiles, setMultipleFiles] = useState([]);
   const [selectedDoc, setSelectedDoc] = useState(null);
