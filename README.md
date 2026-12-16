@@ -11,3 +11,8 @@ Frontend workspace for the **Document Analyzer** application.
 - `npm start` — Run development server
 - `CI=true npm test -- --watchAll=false` — Run Jest component test suite
 - `CI=true npm run build` — Build production bundle
+
+## v1.6.0 Updates
+- In-text search highlighting and match counter
+- One-click `.MD` report export & Lexical Diversity % KPI
+- Bulk archive clearing (`DELETE /api/clearAll`) & PII redaction
