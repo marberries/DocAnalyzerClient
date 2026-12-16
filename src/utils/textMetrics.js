@@ -1,0 +1,1 @@
+export const computeTextMetrics=(t="")=>{const w=String(t).trim().split(/\s+/).filter(Boolean),u=new Set(w.map(x=>x.toLowerCase().replace(/[^a-zа-яё0-9]/gi,"")).filter(Boolean));return{words:w.length,charsNoSpaces:String(t).replace(/\s+/g,"").length,lexicalDiversity:w.length?Math.round((u.size/w.length)*100):0};};
