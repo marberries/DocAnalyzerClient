@@ -1128,7 +1128,7 @@ ${paragraphs}
                   </button>
                 </div>
 
-                <div className="doc-kpi-strip" aria-label="Document summary metrics"><div className="doc-kpi-item"><span className="doc-kpi-label">Lexical %</span><span className="doc-kpi-value">{computeTextMetrics(selectedDoc.extractedText).lexicalDiversity}%</span></div>
+                <div className="doc-kpi-strip" aria-label="Document summary metrics"><div className="doc-kpi-item"><span className="doc-kpi-label">Lexical %</span><span className="doc-kpi-value">{computeTextMetrics(selectedDoc.extractedText).lexicalDiversity}%</span></div><div className="doc-kpi-item"><span className="doc-kpi-label">Lexical %</span><span className="doc-kpi-value">{computeTextMetrics(selectedDoc.extractedText).lexicalDiversity}%</span></div>
                   <div className="doc-kpi-item">
                     <span className="doc-kpi-label">Words</span>
                     <span className="doc-kpi-value">{(selectedDoc.wordCount || 0).toLocaleString("en-US")}</span>
