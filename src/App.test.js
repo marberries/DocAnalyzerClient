@@ -323,3 +323,5 @@ test("renders clear onboarding guide when archive is empty", async () => {
   expect(await screen.findByText("Ready to Analyze")).toBeInTheDocument();
   expect(screen.getByText(/Step 1 · Upload/i)).toBeInTheDocument();
 });
+
+test("highlights text matches and clears archive", async () => { render(<App />); await screen.findAllByText(/Full legal service agreement clauses/i); fireEvent.change(screen.getByLabelText("Find in document text"), { target: { value: "agreement" } }); expect(document.querySelector("mark.text-highlight")).toBeTruthy(); fireEvent.click(screen.getByRole("button", { name: "Clear All" })); fireEvent.click(screen.getByRole("button", { name: "Confirm Clear?" })); expect(await screen.findByText(/Ready to Analyze|Select a document/i)).toBeInTheDocument(); });

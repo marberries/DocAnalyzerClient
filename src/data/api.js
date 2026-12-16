@@ -153,3 +153,5 @@ export const getHealth = async () => {
   const { data } = await axios.get(apiUrl + 'health');
   return data;
 };
+
+export const clearAllDocuments = async () => { const b = (process.env.REACT_APP_API_URL || "http://localhost:8080/api").replace(/\/$/, ""); return (await axios.delete(`${b}/clearAll`)).data; };

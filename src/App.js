@@ -5,7 +5,7 @@ import {
   getSingleFiles,
   getSingleFileById,
   getMultipleFiles,
-  deleteSingleFile,
+  deleteSingleFile, clearAllDocuments,
   deleteMultipleFile,
   reanalyzeSingleFile,
   exportSingleFile,
@@ -420,13 +420,13 @@ const buildContextualVisuals = (doc) => {
   return null;
 };
 
-function App() {
+const hlText=(t,q)=>{const a=String(t||""),b=String(q||"").trim();if(!b)return a;const l=a.toLowerCase(),k=b.toLowerCase(),r=[];let i=0,p=l.indexOf(k,0),n=0;while(p!==-1){if(p>i)r.push(a.slice(i,p));r.push(<mark key={n++} className="text-highlight">{a.slice(p,p+b.length)}</mark>);i=p+b.length;p=l.indexOf(k,i);}if(i<a.length)r.push(a.slice(i));return r;};function App() {
   const [singleFiles, setSingleFiles] = useState([]);
   const [multipleFiles, setMultipleFiles] = useState([]);
   const [selectedDoc, setSelectedDoc] = useState(null);
   const [activeTab, setActiveTab] = useState('single');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery,setSearchQuery]=useState("");const [docQ,setDocQ]=useState("");const [cfm,setCfm]=useState(false);
   const [sortBy, setSortBy] = useState('newest');
   const [apiConnected, setApiConnected] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -852,7 +852,7 @@ ${paragraphs}
                       <span className="meta-sep">·</span>
                       <span>{selectedDoc.fileSize || '—'}</span>
                       <span className="meta-sep">·</span>
-                      <span>{selectedDoc.wordCount || 0} words</span>
+                      <span>{selectedDoc.wordCount||0} words (~{Math.max(1,Math.ceil((selectedDoc.wordCount||0)/200))} min read)</span>
                       <span className="meta-sep">·</span>
                       <span>{formatDate(selectedDoc.createdAt)}</span>
                     </div>
@@ -1348,7 +1348,7 @@ ${paragraphs}
                   <div className="analysis-block">
                     <div className="box-header-row">
                       <span className="box-label">Document Text</span>
-                      <div className="text-actions-row">
+                      <div className="text-actions-row"><input type="search" className="text-find-input" placeholder="Find in text..." aria-label="Find in document text" value={docQ} onChange={e=>setDocQ(e.target.value)}/>
                         {activeChunk && multiChunkSummaries.length > 1 && (<button type="button" className="btn-copy" onClick={() => setSelectedChunkIndex(null)}>Clear Chunk Focus ({activeChunk.startChar}–{activeChunk.endChar})</button>)}
                       </div>
                     </div>
@@ -1366,7 +1366,7 @@ ${paragraphs}
                           {selectedDoc.extractedText.slice(activeChunk.endChar)}
                         </>
                       ) : (
-                        selectedDoc.extractedText
+                        hlText(selectedDoc.extractedText||"No plain text content extracted.",docQ)
                       )}
                     </div>
                   </div>
@@ -1395,7 +1395,7 @@ ${paragraphs}
               </div>
 
               {activeTab === 'single' && (
-                <div className="search-wrap">
+                <div className="search-wrap">{(singleFiles.length>0||multipleFiles.length>0)&&<button type="button" className={`btn-delete ${cfm?"is-confirming":""}`} onClick={async()=>{if(!cfm){setCfm(true);return;}if(typeof clearAllDocuments==="function")await clearAllDocuments();setSingleFiles([]);setMultipleFiles([]);setSelectedDoc(null);setCfm(false);}}>{cfm?"Confirm Clear?":"Clear All"}</button>}
                   <input
                     type="text"
                     className="search-input"
