@@ -1,0 +1,1 @@
+import { computeTextMetrics } from "./textMetrics";test("computes lexical diversity",()=>{const m=computeTextMetrics("alpha beta alpha");expect(m.words).toBe(3);expect(m.lexicalDiversity).toBe(67);});
