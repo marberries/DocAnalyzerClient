@@ -1351,7 +1351,7 @@ ${paragraphs}
                   <div className="analysis-block">
                     <div className="box-header-row">
                       <span className="box-label">Document Text</span>
-                      <div className="text-actions-row"><input type="search" className="text-find-input" placeholder="Find in text..." aria-label="Find in document text" value={docQ} onChange={e=>setDocQ(e.target.value)}/>
+                      <div className="text-actions-row"><button type="button" className="btn-secondary" onClick={()=>downloadMarkdownReport(selectedDoc)}>Export .MD</button><input type="search" className="text-find-input" placeholder="Find in text..." aria-label="Find in document text" value={docQ} onChange={e=>setDocQ(e.target.value)}/>
                         {activeChunk && multiChunkSummaries.length > 1 && (<button type="button" className="btn-copy" onClick={() => setSelectedChunkIndex(null)}>Clear Chunk Focus ({activeChunk.startChar}–{activeChunk.endChar})</button>)}
                       </div>
                     </div>
