@@ -1,0 +1,1 @@
+import { toSafeDownloadName } from "./safeFilename";test("builds safe download names",()=>{expect(toSafeDownloadName("My Report (v2).pdf","md")).toBe("My_Report_v2.md");expect(toSafeDownloadName("   ",".txt")).toBe("document.txt");});
