@@ -1,0 +1,1 @@
+import { countSubstringMatches } from "./searchMatchCount"; test("counts matches", () => { expect(countSubstringMatches("Alpha beta alpha", "alpha")).toBe(2); expect(countSubstringMatches("abc", "")).toBe(0); });
