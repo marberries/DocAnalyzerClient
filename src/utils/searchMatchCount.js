@@ -1,0 +1,1 @@
+export const countSubstringMatches = (t = "", q = "") => { const s = String(t).toLowerCase(); const k = String(q).trim().toLowerCase(); if (!k) return 0; let c = 0; let i = s.indexOf(k); while (i !== -1) { c += 1; i = s.indexOf(k, i + k.length); } return c; };
