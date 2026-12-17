@@ -1,0 +1,1 @@
+import { getFileExtension } from "./fileExtension";test("extracts normalized extension",()=>{expect(getFileExtension("Report.PDF")).toBe("pdf");expect(getFileExtension("a.tar.gz")).toBe("gz");expect(getFileExtension("README")).toBe("");expect(getFileExtension(".env")).toBe("");});
