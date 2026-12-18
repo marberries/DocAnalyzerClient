@@ -1,0 +1,1 @@
+import { splitHighlightSegments } from "./highlightSegments"; test("splits matching segments case-insensitively", () => { expect(splitHighlightSegments("Alpha beta ALPHA", "alpha")).toEqual([{ text: "Alpha", match: true }, { text: " beta ", match: false }, { text: "ALPHA", match: true }]); expect(splitHighlightSegments("hello", "")).toEqual([{ text: "hello", match: false }]); });
