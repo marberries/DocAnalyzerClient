@@ -1,0 +1,1 @@
+export const calcCoveragePercent = (analyzed = 0, total = 0) => { const a = Math.max(0, Number(analyzed) || 0); const t = Math.max(0, Number(total) || 0); if (t === 0) return 0; return Math.min(100, Math.round((a / t) * 100)); };
