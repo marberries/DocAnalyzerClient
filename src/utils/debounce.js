@@ -1,0 +1,1 @@
+export const debounce = (fn, delayMs = 200) => { let timer = null; return (...args) => { if (timer) clearTimeout(timer); timer = setTimeout(() => fn(...args), Math.max(0, Number(delayMs) || 0)); }; };
