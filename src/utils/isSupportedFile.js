@@ -1,0 +1,1 @@
+const ALLOWED=new Set(["pdf","docx","txt","md","csv","json","png","jpg","jpeg"]);export const isSupportedFile=(n="")=>{const c=String(n||"").trim().split("?")[0],i=c.lastIndexOf(".");return i>0&&i<c.length-1&&ALLOWED.has(c.slice(i+1).toLowerCase());};
