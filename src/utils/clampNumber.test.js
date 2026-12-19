@@ -1,0 +1,1 @@
+import { clampNumber } from "./clampNumber"; test("clamps numbers within bounds", () => { expect(clampNumber(50, 0, 100)).toBe(50); expect(clampNumber(-10, 0, 100)).toBe(0); expect(clampNumber(150, 0, 100)).toBe(100); expect(clampNumber("bad", 5, 10)).toBe(5); });
