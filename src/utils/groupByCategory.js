@@ -1,0 +1,1 @@
+export const groupByCategory = (docs = []) => { const list = Array.isArray(docs) ? docs : []; const out = {}; for (const doc of list) { const cat = (doc && typeof doc.category === "string" && doc.category.trim()) || "General Document"; if (!out[cat]) out[cat] = []; out[cat].push(doc); } return out; };
