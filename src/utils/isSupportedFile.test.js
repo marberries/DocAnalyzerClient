@@ -1,0 +1,1 @@
+import { isSupportedFile } from "./isSupportedFile";test("checks supported upload extensions",()=>{expect(isSupportedFile("contract.PDF")).toBe(true);expect(isSupportedFile("scan.jpeg")).toBe(true);expect(isSupportedFile("script.exe")).toBe(false);expect(isSupportedFile("README")).toBe(false);expect(isSupportedFile(".env")).toBe(false);});
