@@ -1,0 +1,1 @@
+export const estimatePages = (wordCount = 0, wordsPerPage = 300) => { const words = Math.max(0, Number(wordCount) || 0); const perPage = Math.max(1, Number(wordsPerPage) || 300); return words === 0 ? 0 : Math.ceil(words / perPage); };
