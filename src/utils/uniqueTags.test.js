@@ -1,0 +1,1 @@
+import { uniqueTags } from "./uniqueTags"; test("deduplicates tags case-insensitively", () => { expect(uniqueTags(["AI", "  legal ", "ai", "", null, "LEGAL"])).toEqual(["AI", "legal"]); expect(uniqueTags(null)).toEqual([]); });
