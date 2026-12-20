@@ -1,1 +1,0 @@
-export const uniqueTags = (tags = []) => { if (!Array.isArray(tags)) return []; const seen = new Set(); const out = []; for (const raw of tags) { const clean = String(raw || "").trim(); const key = clean.toLowerCase(); if (clean && !seen.has(key)) { seen.add(key); out.push(clean); } } return out; };

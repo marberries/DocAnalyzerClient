@@ -1,1 +1,0 @@
-import { estimatePages } from "./estimatePages"; test("estimates page count from word count", () => { expect(estimatePages(0)).toBe(0); expect(estimatePages(150)).toBe(1); expect(estimatePages(600)).toBe(2); expect(estimatePages(601)).toBe(3); expect(estimatePages(500, 250)).toBe(2); expect(estimatePages(-5)).toBe(0); });

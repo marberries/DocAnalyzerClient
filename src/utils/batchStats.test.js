@@ -1,1 +1,0 @@
-import { summarizeBatch } from "./batchStats"; test("computes batch summary metrics", () => { expect(summarizeBatch([])).toEqual({ count: 0, totalWords: 0, avgWords: 0, aiCount: 0 }); const res = summarizeBatch([{ wordCount: 100, aiAnalyzed: true }, { wordCount: 50, aiAnalyzed: false }]); expect(res).toEqual({ count: 2, totalWords: 150, avgWords: 75, aiCount: 1 }); });

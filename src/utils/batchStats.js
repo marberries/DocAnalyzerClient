@@ -1,1 +1,0 @@
-export const summarizeBatch = (files = []) => { const list = Array.isArray(files) ? files : []; const count = list.length; const totalWords = list.reduce((sum, f) => sum + (Number(f && f.wordCount) || 0), 0); const aiCount = list.filter((f) => Boolean(f && f.aiAnalyzed)).length; return { count, totalWords, avgWords: count ? Math.round(totalWords / count) : 0, aiCount }; };

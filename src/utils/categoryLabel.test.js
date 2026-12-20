@@ -1,1 +1,0 @@
-import { formatContextLabel } from "./categoryLabel"; test("maps document context keys to labels", () => { expect(formatContextLabel("travel_ticket")).toBe("Travel Ticket"); expect(formatContextLabel("RESUME")).toBe("Resume / CV"); expect(formatContextLabel("")).toBe("General Document"); });

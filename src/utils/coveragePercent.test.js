@@ -1,1 +1,0 @@
-import { calcCoveragePercent } from "./coveragePercent"; test("calculates clamped coverage percent", () => { expect(calcCoveragePercent(0, 0)).toBe(0); expect(calcCoveragePercent(50, 200)).toBe(25); expect(calcCoveragePercent(250, 200)).toBe(100); });

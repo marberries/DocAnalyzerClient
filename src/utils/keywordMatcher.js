@@ -1,1 +1,0 @@
-export const matchesKeywords = (doc = {}, query = "") => { const q = String(query || "").trim().toLowerCase(); if (!q) return true; const d = doc || {}; const parts = [d.fileName, d.summary, d.category, ...(Array.isArray(d.keywords) ? d.keywords : [])]; return parts.some((v) => String(v || "").toLowerCase().includes(q)); };

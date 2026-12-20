@@ -1,1 +1,0 @@
-export const sortDocuments=(d=[],m="newest")=>{const l=Array.isArray(d)?[...d]:[];if(m==="words")return l.sort((a,b)=>(Number(b.wordCount)||0)-(Number(a.wordCount)||0));if(m==="name")return l.sort((a,b)=>String(a.fileName||"").localeCompare(String(b.fileName||"")));return l.sort((a,b)=>new Date(b.createdAt||0).getTime()-new Date(a.createdAt||0).getTime());};

@@ -1,1 +1,0 @@
-const LABELS = { flight_itinerary: "Flight / Travel", travel_ticket: "Travel Ticket", financial_billing: "Financial / Billing", legal_contract: "Legal / Contract", technical_spec: "Technical Spec", academic_paper: "Academic / Research", resume: "Resume / CV" }; export const formatContextLabel = (ctx = "") => LABELS[String(ctx || "").trim().toLowerCase()] || "General Document";

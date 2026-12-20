@@ -1,1 +1,0 @@
-export const toSafeDownloadName=(n="document",e="md")=>{const b=String(n).replace(/\.[^.]+$/,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"")||"document";const x=String(e).replace(/^\.+/,"").toLowerCase()||"txt";return b+"."+x;};

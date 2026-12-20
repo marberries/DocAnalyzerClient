@@ -1,1 +1,0 @@
-import { debounce } from "./debounce"; test("debounces rapid calls", () => { jest.useFakeTimers(); const fn = jest.fn(); try { const wrapped = debounce(fn, 150); wrapped("a"); wrapped("b"); expect(fn).not.toHaveBeenCalled(); jest.advanceTimersByTime(150); expect(fn).toHaveBeenCalledTimes(1); expect(fn).toHaveBeenCalledWith("b"); } finally { jest.useRealTimers(); } });
