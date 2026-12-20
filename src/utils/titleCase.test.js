@@ -1,0 +1,1 @@
+import { toTitleCase } from "./titleCase"; test("converts snake_case and kebab-case strings to title case", () => { expect(toTitleCase("flight_itinerary")).toBe("Flight Itinerary"); expect(toTitleCase("  financial-REPORT  ")).toBe("Financial Report"); expect(toTitleCase("")).toBe(""); });
