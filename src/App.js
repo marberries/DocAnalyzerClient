@@ -526,7 +526,7 @@ const hlText=(t,q)=>{const a=String(t||""),b=String(q||"").trim();if(!b)return a
       );
       showExportToast(`Downloaded ${savedAs}`);
     } catch (error) {
-      alert(`Export failed: ${error.message}`);
+      showExportToast(`Export failed: ${error.message}`);
     } finally {
       setExportingFormat('');
     }
@@ -661,7 +661,7 @@ ${paragraphs}
       const savedAs = await exportMultipleFile(batch._id, format, batch.title);
       showExportToast(`Downloaded ${savedAs}`);
     } catch (error) {
-      alert(`Batch export failed: ${error.message}`);
+      showExportToast(`Batch export failed: ${error.message}`);
     } finally {
       setExportingBatchKey('');
     }
@@ -674,7 +674,7 @@ ${paragraphs}
       const res = await compareDocuments(selectedDoc._id, compareTargetId);
       setCompareResult(res);
     } catch (error) {
-      alert(`Comparison failed: ${error.message}`);
+      showExportToast(`Comparison failed: ${error.message}`);
     } finally {
       setIsComparing(false);
     }
@@ -745,7 +745,7 @@ ${paragraphs}
       const data = error && error.response ? error.response.data : null;
       const message =
         (typeof data === 'string' && data) || (data && data.error) || error.message;
-      alert(`Analysis failed: ${message}`);
+      showExportToast(`Analysis failed: ${message}`);
     } finally {
       setIsReanalyzing(false);
     }
@@ -767,7 +767,7 @@ ${paragraphs}
         setSelectedDoc(null);
       }
     } catch (error) {
-      alert('Failed to delete batch collection.');
+      showExportToast(`Failed to delete batch collection: ${(error && error.message) || "Unknown error"}`);
     }
   };
 
@@ -1398,7 +1398,34 @@ ${paragraphs}
               </div>
 
               {activeTab === 'single' && (
-                <div className="search-wrap">{(singleFiles.length>0||multipleFiles.length>0)&&<button type="button" className={`btn-delete ${cfm?"is-confirming":""}`} onClick={async()=>{if(!cfm){setCfm(true);return;}if(typeof clearAllDocuments==="function")await clearAllDocuments();setSingleFiles([]);setMultipleFiles([]);setSelectedDoc(null);setCfm(false);}}>{cfm?"Confirm Clear?":"Clear All"}</button>}
+                <div className="search-wrap">
+                  {(singleFiles.length > 0 || multipleFiles.length > 0) && (
+                    <button
+                      type="button"
+                      className={`btn-delete ${cfm ? "is-confirming" : ""}`}
+                      onClick={async () => {
+                        if (!cfm) {
+                          setCfm(true);
+                          return;
+                        }
+                        try {
+                          if (typeof clearAllDocuments === "function") {
+                            await clearAllDocuments();
+                          }
+                          setSingleFiles([]);
+                          setMultipleFiles([]);
+                          setSelectedDoc(null);
+                          showExportToast("Workspace cleared");
+                        } catch (error) {
+                          showExportToast(`Clear failed: ${(error && error.message) || "server error"}`);
+                        } finally {
+                          setCfm(false);
+                        }
+                      }}
+                    >
+                      {cfm ? "Confirm Clear?" : "Clear All"}
+                    </button>
+                  )}
                   <input
                     type="text"
                     className="search-input"
