@@ -1,0 +1,1 @@
+export const filterByCategory = (docs = [], category = "All") => { const list = Array.isArray(docs) ? docs : []; const target = String(category || "").trim().toLowerCase(); if (!target || target === "all") return list; return list.filter((d) => String((d && d.category) || "General Document").trim().toLowerCase() === target); };
