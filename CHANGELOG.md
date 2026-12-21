@@ -2,6 +2,12 @@
 
 All notable changes to the React frontend client are documented in this file.
 
+## [1.6.1] - 2026-12-21
+
+### Changed
+- Upgraded Client CI workflow to Node.js 22 and added explicit `npx eslint src` step before tests and production build.
+- Synced client release version and changelog with `DocAnalyzerMERN` `v1.6.1`.
+
 ## [1.2.0] - 2026-12-12
 
 ### Added
