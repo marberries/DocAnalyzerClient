@@ -11,7 +11,7 @@
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^13.5.0",
     "axios": "^1.21.1",
-    "http-proxy-middleware": "^2.0.6",
+    "http-proxy-middleware": "^4.2.2",
     "react": "^19.3.1",
     "react-circular-progressbar": "^2.2.0",
     "react-dom": "^19.3.1",
