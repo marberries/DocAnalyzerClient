@@ -29,3 +29,11 @@ docker compose up -d --build
 ```
 
 The app will be available at `http://localhost:3000`.
+
+## Demo Fixtures & MongoDB Verification
+
+Ready-to-upload anonymized fixtures (`TXT`, `MD`, `JSON`, `CSV`) live in `../DocAnalyzerMERN/samples/`.
+
+- Start the full stack from `DocAnalyzerMERN` with `docker compose up -d --build` and open `http://localhost:3000`.
+- Inspect persisted records in `singlefiles` / `multiplefiles` via VS Code or Compass at `mongodb://127.0.0.1:27017/docanalyzer`.
+- Run `npm run check-hygiene` alongside ESLint, tests, and production build before pushing.
