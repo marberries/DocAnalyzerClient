@@ -1,39 +1,46 @@
-# Document Analyzer — React Client (v1.6.0)
+# Document Analyzer - Frontend (React 19 Client, v1.6.1)
 
-Frontend workspace for the **Document Analyzer** application.
+> **Frontend UI only.** To launch the full app (backend + MongoDB + frontend), **START HERE:** https://github.com/marberries/DocAnalyzerMERN
 
-## Workspace Structure
-1. **Upload Document (Left Panel):** Switch between `Single` and `Batch` upload modes.
-2. **Result Spotlight (Top Right):** Displays active document metadata, summary, key takeaways, keywords, Lexical Diversity %, PII redaction, `.MD` report export, and extracted text (`Minimal` / `Medium` / `Deep` depth toggles).
-3. **Documents & Batches Archive (Bottom Right):** Search with in-text highlighting and match counter, sort, filter by category, switch active documents, delete individual records, or clear the workspace with two-step confirmation.
+---
 
-## Highlights (v1.6.0)
-- Relative `/api/` requests (proxied via `setupProxy.js` in development and `nginx.conf` in Docker)
-- Non-blocking toast notifications instead of browser `alert()` dialogs
-- Guarded bulk archive clearing (`DELETE /api/clearAll`) and PII redaction integration
-- Multi-stage Docker build (`node:22-alpine` → `nginx:alpine`) with `/api/` and `/uploads/` reverse proxy (`client_max_body_size 30m`)
+## Quick Start (Full Stack via Docker Compose)
 
-## Local Development
-Requires Node.js and the backend API running on `http://localhost:5001`. Note that `.npmrc` sets `legacy-peer-deps=true`.
-
-- `npm start` — Run development server
-- `CI=true npm test -- --watchAll=false` — Run Jest test suite
-- `CI=true npm run build` — Build production bundle
-
-## Running with Docker
-Build and run the full stack from the sibling `DocAnalyzerMERN` directory:
+Clone **both repositories into the same parent folder**, then run Docker Compose from `DocAnalyzerMERN`:
 
 ```bash
-cd ../DocAnalyzerMERN
+mkdir docanalyzer && cd docanalyzer
+git clone https://github.com/marberries/DocAnalyzerMERN.git
+git clone https://github.com/marberries/DocAnalyzerClient.git
+cd DocAnalyzerMERN
 docker compose up -d --build
 ```
 
-The app will be available at `http://localhost:3000`.
+Open http://localhost:3000 once containers are healthy (`docker compose ps`).
 
-## Demo Fixtures & MongoDB Verification
+### Optional: Enable Live Gemini AI
 
-Ready-to-upload anonymized fixtures (`TXT`, `MD`, `JSON`, `CSV`) live in `../DocAnalyzerMERN/samples/`.
+Without an API key, the app runs with built-in local analysis (`aiAnalyzed: false`).
+To enable live Gemini AI, get a free key from Google AI Studio (https://aistudio.google.com) and run from `DocAnalyzerMERN`:
 
-- Start the full stack from `DocAnalyzerMERN` with `docker compose up -d --build` and open `http://localhost:3000`.
-- Inspect persisted records in `singlefiles` / `multiplefiles` via VS Code or Compass at `mongodb://127.0.0.1:27017/docanalyzer`.
-- Run `npm run check-hygiene` alongside ESLint, tests, and production build before pushing.
+```bash
+GEMINI_API_KEY="YOUR_GEMINI_API_KEY" docker compose up -d --build
+```
+
+(Or set `GEMINI_API_KEY=...` inside `DocAnalyzerMERN/.env`. Never put API keys in `DocAnalyzerClient`.)
+
+Verify at http://localhost:3000/api/health?checkAi=true (look for `"aiKeyValid":true`).
+
+---
+
+## Local Development (Without Docker)
+
+Requires Node.js 22 (`.nvmrc`) and `DocAnalyzerMERN` running on http://localhost:5001. Note: `.npmrc` sets `legacy-peer-deps=true`.
+
+- `npm ci` - Install dependencies
+- `npm start` - Start dev server on http://localhost:3000 (proxies `/api/` and `/uploads/` via `src/setupProxy.js`)
+- `npx eslint src` - Run ESLint
+- `CI=true npm test -- --watchAll=false` - Run Jest tests
+- `CI=true npm run build` - Build production bundle
+
+In Docker, the app is built via multi-stage `node:22-alpine` -> `nginx:alpine` and `nginx.conf` proxies `/api/` and `/uploads/` (`client_max_body_size 30m`).
