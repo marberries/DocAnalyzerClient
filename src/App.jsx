@@ -3,6 +3,7 @@ import { downloadMarkdownReport } from "./utils/downloadHelper";
 import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 import FileUploadScreen from './screens/FileUploadScreen';
+import DocumentIntegrityPanel from './components/DocumentIntegrityPanel';
 import {
   getSingleFiles,
   getSingleFileById,
@@ -698,75 +699,13 @@ ${paragraphs}
               </div>
             )}
 
-            {selectedDoc && integrityAudit && integrityAudit.totalChars > 0 && (
-              <div className="coverage-meter" aria-label="AI text coverage progress">
-                <div className="coverage-meter-head">
-                  <span>AI Coverage</span>
-                  <span>
-                    {integrityAudit.analyzedChars.toLocaleString("en-US")} /{" "}
-                    {integrityAudit.totalChars.toLocaleString("en-US")} chars (
-                    {integrityAudit.coveragePct}%)
-                  </span>
-                </div>
-                <div className="coverage-meter-track">
-                  <div
-                    className={`coverage-meter-fill ${integrityAudit.isPartialCoverage ? "is-partial" : "is-full"}`}
-                    style={{ width: `${Math.max(0, Math.min(100, integrityAudit.coveragePct))}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
-            {selectedDoc && integrityAudit && (
-              <div className="integrity-strip" aria-label="Document Integrity Passport">
-                <span className="integrity-chip">
-                  <strong>Source:</strong> {integrityAudit.sourceLabel}
-                </span>
-                
-                <span
-                  className={`integrity-chip ${
-                    integrityAudit.hasAnomalies ? 'integrity-chip--warn' : 'integrity-chip--ok'
-                  }`}
-                >
-                  <strong>Audit:</strong>{' '}
-                  {integrityAudit.hasAnomalies
-                    ? `${integrityAudit.anomalies.length} ${
-                        integrityAudit.anomalies.length === 1 ? 'notice' : 'notices'
-                      }`
-                    : 'Clean UTF-8'}
-                </span>
-                <span
-                  className={`integrity-chip ${
-                    selectedDoc.encodingWarning ? 'integrity-chip--warn' : 'integrity-chip--ok'
-                  }`}
-                >
-                  <strong>Layers:</strong>{' '}
-                  {selectedDoc.contentLayers && selectedDoc.contentLayers.originalChars > 0
-                    ? `Original (${selectedDoc.contentLayers.originalChars.toLocaleString('en-US')})` +
-                      ` / Normalized (${selectedDoc.contentLayers.normalizedChars.toLocaleString('en-US')})` +
-                      ` / AI (${selectedDoc.contentLayers.aiAnalyzedChars.toLocaleString('en-US')})`
-                    : 'Original (file) / Normalized (export) / AI'}
-                </span>
-                {dryRunPreview && (
-                  <button
-                    type="button"
-                    className="btn-copy"
-                    aria-expanded={dryRunOpen}
-                    onClick={() => setDryRunOpen((prev) => !prev)}
-                  >
-                    {dryRunOpen ? 'Hide Dry-Run' : 'Dry-Run Preview'}
-                  </button>
-                )}
-              </div>
-            )}
-
-            {selectedDoc && integrityAudit && integrityAudit.hasAnomalies && (
-              <div className="anomaly-banner">
-                {integrityAudit.anomalies.map((note, idx) => (
-                  <div key={idx}>{note}</div>
-                ))}
-              </div>
-            )}
+            <DocumentIntegrityPanel
+              selectedDoc={selectedDoc}
+              integrityAudit={integrityAudit}
+              dryRunPreview={dryRunPreview}
+              dryRunOpen={dryRunOpen}
+              onToggleDryRun={() => setDryRunOpen((prev) => !prev)}
+            />
 
             {selectedDoc && !selectedDoc.aiAnalyzed && selectedDoc.aiError && (
               <div className="ai-diagnostic-bar">{selectedDoc.aiError}</div>
