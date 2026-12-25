@@ -6,7 +6,7 @@ The client is a React 19 single-page application built with Vite. `src/App.jsx` 
 
 ## Instructor feedback addressed
 
-The v1.7 branch work extracted analytical helpers from the main app, divided the large stylesheet, replaced the misleading “Byte-exact” UI wording with explicit original, normalized, and AI-analyzed character metrics, and removed artificial coverage floors. Commit `585470b` moves the app entry point and build/test tooling from Create React App to Vite/Vitest. Commit `7b5cfe0` extracts content-layer, warning, and coverage presentation into `DocumentIntegrityPanel.jsx`.
+The v1.7 branch work extracted analytical helpers from the main app, divided the large stylesheet, replaced the misleading “Byte-exact” UI wording with explicit original, normalized, and AI-analyzed character metrics, and removed artificial coverage floors. Commit `585470b` moves the app entry point and build/test tooling from Create React App to Vite/Vitest. Commit `7b5cfe0` extracts content-layer, warning, and coverage presentation into `DocumentIntegrityPanel.jsx`. Commit `696ae47` tracks the Vite root `index.html` required for clean checkouts and production builds.
 
 ## AI-assisted development transparency
 
