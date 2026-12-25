@@ -324,6 +324,25 @@ test("renders clear onboarding guide when archive is empty", async () => {
   expect(screen.getByText(/Step 1 · Upload/i)).toBeInTheDocument();
 });
 
-test("highlights text matches and clears archive", async () => { render(<App />); await screen.findAllByText(/Full legal service agreement clauses/i); fireEvent.change(screen.getByLabelText("Find in document text"), { target: { value: "agreement" } }); expect(screen.getAllByText(/agreement/i, { selector: "mark.text-highlight" })[0]).toBeInTheDocument(); fireEvent.click(screen.getByRole("button", { name: "Clear All" })); fireEvent.click(screen.getByRole("button", { name: "Confirm Clear?" })); expect(await screen.findByText(/Ready to Analyze|Select a document/i)).toBeInTheDocument(); });
+test("highlights text matches and clears archive", async () => {
+  render(<App />);
+  await screen.findAllByText(/Full legal service agreement clauses/i);
+  fireEvent.change(screen.getByLabelText("Find in document text"), {
+    target: { value: "agreement" },
+  });
+  const matches = screen.getAllByText(/agreement/i, {
+    selector: "mark.text-highlight",
+  });
+  expect(matches[0]).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Clear All" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm Clear?" }));
+  expect(
+    await screen.findByText(/Ready to Analyze|Select a document/i)
+  ).toBeInTheDocument();
+});
 
-test("renders Export .MD button and Lexical % KPI", async () => { render(<App />); expect(await screen.findByText("Export .MD")).toBeInTheDocument(); expect(screen.getByText("Lexical %")).toBeInTheDocument(); });
+test("renders Export .MD button and Lexical % KPI", async () => {
+  render(<App />);
+  expect(await screen.findByText("Export .MD")).toBeInTheDocument();
+  expect(screen.getByText("Lexical %")).toBeInTheDocument();
+});
