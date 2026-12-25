@@ -18,4 +18,4 @@ The project owner supplied the course requirements and product direction and is 
 
 ## Verification snapshot
 
-On 25 December 2026, `npm run verify` completed: ESLint passed, Vitest passed 24/24 tests, and the Vite production build succeeded. `npm audit --omit=dev` reported zero vulnerabilities. The frontend was also built and served in a disposable Docker acceptance stack; its Nginx `/api/health` proxy reached the test backend. These are local results. GitHub Actions for the latest pushed commit must be checked separately before describing CI as green.
+On 25 December 2026, `npm run verify` completed: ESLint passed, Vitest passed 24/24 tests, and the Vite production build succeeded. `npm audit --omit=dev` reported zero vulnerabilities. The frontend was also built and served in a disposable Docker acceptance stack; its Nginx `/api/health` proxy reached the test backend. GitHub Actions passed for frontend commit `f500b89`: push run `51824002014` and pull request run `51824006864`. Both runs reported a non-blocking Node.js 20 deprecation warning for `actions/checkout@v4` and `actions/setup-node@v4`.
