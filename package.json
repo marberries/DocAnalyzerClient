@@ -6,24 +6,17 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@testing-library/dom": "^10.4.2",
-    "@testing-library/jest-dom": "^6.9.1",
-    "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^13.5.0",
     "axios": "^1.21.1",
-    "http-proxy-middleware": "^2.0.6",
     "react": "^19.3.1",
     "react-circular-progressbar": "^2.2.0",
     "react-dom": "^19.3.1",
-    "react-scripts": "5.0.1",
     "web-vitals": "^2.1.4"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject",
-    "verify": "npx eslint src && CI=true npm test -- --watchAll=false && CI=true npm run build",
+    "start": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "verify": "npx eslint src && npm test && npm run build",
     "check-repo": "node scripts/checkRepo.js",
     "check-hygiene": "node scripts/checkClientHygiene.js",
     "check-budget": "node scripts/checkBuildBudget.js"
@@ -47,5 +40,17 @@
     ]
   },
   "description": "React 19 full-stack document parsing and Gemini AI metadata registry client.",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^13.5.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "http-proxy-middleware": "^2.0.12",
+    "jsdom": "^29.1.1",
+    "react-scripts": "^5.0.1",
+    "vite": "^8.4.6",
+    "vitest": "^4.1.12"
+  }
 }

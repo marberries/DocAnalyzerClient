@@ -1,23 +1,26 @@
+import { vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from './App';
 import * as api from './data/api';
 
-jest.mock('./data/api', () => ({
-  getSingleFiles: jest.fn(),
-  getSingleFileById: jest.fn(),
-  getMultipleFiles: jest.fn(),
-  singleFileUpload: jest.fn(),
-  multipleFilesUpload: jest.fn(),
-  deleteSingleFile: jest.fn(),
-  deleteMultipleFile: jest.fn(),
-  reanalyzeSingleFile: jest.fn(),
-  exportSingleFile: jest.fn(),
-  exportMultipleFile: jest.fn(),
-  getHealth: jest.fn(),
+vi.mock('./data/api', () => ({
+  getSingleFiles: vi.fn(),
+  getSingleFileById: vi.fn(),
+  getMultipleFiles: vi.fn(),
+  singleFileUpload: vi.fn(),
+  multipleFilesUpload: vi.fn(),
+  deleteSingleFile: vi.fn(),
+  deleteMultipleFile: vi.fn(),
+  reanalyzeSingleFile: vi.fn(),
+  exportSingleFile: vi.fn(),
+  exportMultipleFile: vi.fn(),
+  getHealth: vi.fn(),
+  clearAllDocuments: vi.fn(),
 }));
 
 beforeEach(() => {
-  jest.clearAllMocks();
+    api.clearAllDocuments.mockResolvedValue({ message: 'Documents cleared' });
+  vi.clearAllMocks();
   api.exportSingleFile.mockResolvedValue('contract_sample.docx');
   api.exportMultipleFile.mockResolvedValue('Lab Reports-batch.xlsx');
 
@@ -277,7 +280,7 @@ test("renders document context pill and interactive archive selection", async ()
 });
 
 test("triggers quick copy actions for summary and document text", async () => {
-  const writeText = jest.fn().mockResolvedValue();
+  const writeText = vi.fn().mockResolvedValue();
   Object.defineProperty(navigator, "clipboard", {
     value: { writeText },
     configurable: true,
@@ -306,7 +309,7 @@ test("renders document summary metrics strip for selected document", async () =>
 });
 
 test("deletes document from archive and updates active spotlight", async () => {
-  if (jest.isMockFunction(api.deleteSingleFile)) {
+  if (vi.isMockFunction(api.deleteSingleFile)) {
     api.deleteSingleFile.mockResolvedValue({ message: "Deleted" });
   }
   render(<App />);
@@ -324,6 +327,25 @@ test("renders clear onboarding guide when archive is empty", async () => {
   expect(screen.getByText(/Step 1 · Upload/i)).toBeInTheDocument();
 });
 
-test("highlights text matches and clears archive", async () => { render(<App />); await screen.findAllByText(/Full legal service agreement clauses/i); fireEvent.change(screen.getByLabelText("Find in document text"), { target: { value: "agreement" } }); expect(screen.getAllByText(/agreement/i, { selector: "mark.text-highlight" })[0]).toBeInTheDocument(); fireEvent.click(screen.getByRole("button", { name: "Clear All" })); fireEvent.click(screen.getByRole("button", { name: "Confirm Clear?" })); expect(await screen.findByText(/Ready to Analyze|Select a document/i)).toBeInTheDocument(); });
+test("highlights text matches and clears archive", async () => {
+  render(<App />);
+  await screen.findAllByText(/Full legal service agreement clauses/i);
+  fireEvent.change(screen.getByLabelText("Find in document text"), {
+    target: { value: "agreement" },
+  });
+  const matches = screen.getAllByText(/agreement/i, {
+    selector: "mark.text-highlight",
+  });
+  expect(matches[0]).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Clear All" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm Clear?" }));
+  expect(
+    await screen.findByText(/Ready to Analyze|Select a document/i)
+  ).toBeInTheDocument();
+});
 
-test("renders Export .MD button and Lexical % KPI", async () => { render(<App />); expect(await screen.findByText("Export .MD")).toBeInTheDocument(); expect(screen.getByText("Lexical %")).toBeInTheDocument(); });
+test("renders Export .MD button and Lexical % KPI", async () => {
+  render(<App />);
+  expect(await screen.findByText("Export .MD")).toBeInTheDocument();
+  expect(screen.getByText("Lexical %")).toBeInTheDocument();
+});
