@@ -1,18 +1,21 @@
-# Development Process
+# Frontend Development Process
 
-## v1.7 Modular Refactoring & Code Quality Audit (2026-12-25)
+## Current architecture
 
-- **Backend (`DocAnalyzerMERN`)**:
-  - Split `services/converterService.js` (792 lines) into modular builders under `services/export/` (`exportUtils.js`, `docxBuilder.js`, `pdfBuilder.js`, `xlsxBuilder.js`) with a thin facade (85 lines).
-  - Updated `scripts/checkSyntax.js` to recursively validate all `.js` files across subdirectories (`33` files verified).
-  - Reformatted single-line utility/test files (`helpers/textAnalytics.js`, `test/textAnalytics.test.js`); zero lines over 200 characters remain.
-  - All `40/40` backend unit and integration tests pass.
-- **Frontend (`DocAnalyzerClient`, branch `refactor/v1.7-modular`)**:
-  - Fixed `analyzedChars` and `coveragePct` calculation to remove artificial 1% floors and `Math.min(totalChars, 8000)` fallbacks.
-  - Fixed Cyrillic word-boundary handling in the flight detection regex (`isFlight`).
-  - Replaced the misleading `Byte-exact` label with explicit `Original / Normalized / AI` layer metrics sourced from `contentLayers` and `encodingWarning`.
-  - Wired the `Dry-Run Preview` toggle button (`dryRunOpen`).
-  - Extracted pure analytical helpers from `src/App.js` into `src/utils/documentAnalysis.js` (437 lines).
-  - Split `src/App.css` into `src/styles/01-base.css`, `02-workspace.css`, `03-panels.css`, and `04-polish.css` with a 4-line `@import` index.
-  - Reformatted `src/utils/downloadHelper.js`, `src/utils/textMetrics.js`, `src/App.js`, and `src/App.test.js`; zero lines over 200 characters remain (`CLIENT_LONG_LINES=NONE`).
-  - ESLint clean, `4/4` test suites (`22/22` tests) pass, production build succeeds (`main.aae4303d.js`, 103.85 kB gzip).
+The client is a React 19 single-page application built with Vite. `src/App.jsx` coordinates the document workspace and `src/screens/FileUploadScreen.jsx` handles upload workflows. API calls are grouped in `src/data/api.js`; analytical and download helpers live under `src/utils/`; styles are split into functional modules under `src/styles/`. The Vite migration is present in the local working tree and has not been committed in the currently checked-out feature branch.
+
+## Instructor feedback addressed
+
+The v1.7 branch work extracted analytical helpers from the main app, divided the large stylesheet, replaced the misleading “Byte-exact” UI wording with explicit original, normalized, and AI-analyzed character metrics, and removed artificial coverage floors. The current local migration changes the app entry point and build/test tooling from Create React App to Vite/Vitest while retaining the existing React interface.
+
+## AI-assisted development transparency
+
+Google Gemini is the application's runtime document-analysis provider. ChatGPT supported technical discussion, design exploration, error explanations, and development assistance. Codex supported codebase inspection, refactoring, regression-test work, and verification for this delivery. The human project owner set goals and requirements, made product decisions, and is responsible for review and acceptance. Git does not provide a reliable line-by-line human/AI authorship record, so no finer attribution is claimed.
+
+## Current verification snapshot
+
+For this delivery, ESLint completed successfully, Vitest passed 24/24 tests, and `vite build` produced the production bundle. The backend verification and dependency-audit results are documented in the project technical report. These results were run against the current local working tree.
+
+## Limits of the available history
+
+The checked-out feature branch has a v1.7 modular refactor commit dated 2026-12-25. Earlier project chronology and individual authorship cannot be established from the checked-in history available in this repository. Historical test counts in previous notes are not current verification results.

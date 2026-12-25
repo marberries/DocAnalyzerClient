@@ -61,7 +61,10 @@ export const buildIntegrityReport = (doc) => {
   let coverageLabel = 'Local parser only';
   let isPartialCoverage = false;
   if (doc.aiAnalyzed) {
-    if (totalChars > 0 && analyzedChars < totalChars) {
+    if (totalChars === 0) {
+      coverageLabel = 'AI coverage unavailable (no extracted characters)';
+      isPartialCoverage = true;
+    } else if (analyzedChars < totalChars) {
       const pct = Math.floor((analyzedChars / totalChars) * 100);
       coverageLabel = `Partial AI: ${pct}% (${analyzedChars.toLocaleString('en-US')} / ${totalChars.toLocaleString('en-US')} chars)`;
       isPartialCoverage = true;
