@@ -6,7 +6,7 @@ The client is a React 19 single-page application built with Vite. `src/App.jsx` 
 
 ## Instructor feedback addressed
 
-The v1.7 branch work extracted analytical helpers from the main app, divided the large stylesheet, replaced the misleading “Byte-exact” UI wording with explicit original, normalized, and AI-analyzed character metrics, and removed artificial coverage floors. The current local migration changes the app entry point and build/test tooling from Create React App to Vite/Vitest while retaining the existing React interface.
+The v1.7 branch work extracted analytical helpers from the main app, divided the large stylesheet, replaced the misleading “Byte-exact” UI wording with explicit original, normalized, and AI-analyzed character metrics, and removed artificial coverage floors. Commit `585470b` moves the app entry point and build/test tooling from Create React App to Vite/Vitest. Commit `7b5cfe0` extracts content-layer, warning, and coverage presentation into `DocumentIntegrityPanel.jsx`.
 
 ## AI-assisted development transparency
 
@@ -18,4 +18,4 @@ For this delivery, ESLint completed successfully, Vitest passed 24/24 tests, and
 
 ## Limits of the available history
 
-The checked-out feature branch has a v1.7 modular refactor commit dated 2026-12-25. Earlier project chronology and individual authorship cannot be established from the checked-in history available in this repository. Historical test counts in previous notes are not current verification results.
+The checked-out feature branch includes the v1.7 modular refactor, the Vite migration, and the integrity-panel extraction, all dated 2026-12-25. Earlier project chronology and individual authorship cannot be established from the checked-in history available in this repository. Historical test counts in previous notes are not current verification results.
