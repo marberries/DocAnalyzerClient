@@ -1,1 +1,17 @@
-export const computeTextMetrics=(t="")=>{const w=String(t).trim().split(/\s+/).filter(Boolean),u=new Set(w.map(x=>x.toLowerCase().replace(/[^a-zа-яё0-9]/gi,"")).filter(Boolean));return{words:w.length,charsNoSpaces:String(t).replace(/\s+/g,"").length,lexicalDiversity:w.length?Math.round((u.size/w.length)*100):0};};
+export const computeTextMetrics = (text = '') => {
+  const source = String(text);
+  const words = source.trim().split(/\s+/).filter(Boolean);
+  const uniqueWords = new Set(
+    words
+      .map((word) => word.toLowerCase().replace(/[^a-zа-яё0-9]/gi, ''))
+      .filter(Boolean)
+  );
+
+  return {
+    words: words.length,
+    charsNoSpaces: source.replace(/\s+/g, '').length,
+    lexicalDiversity: words.length
+      ? Math.round((uniqueWords.size / words.length) * 100)
+      : 0,
+  };
+};

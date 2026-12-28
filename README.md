@@ -35,12 +35,14 @@ Verify at http://localhost:3000/api/health?checkAi=true (look for `"aiKeyValid":
 
 ## Local Development (Without Docker)
 
-Requires Node.js 22 (`.nvmrc`) and `DocAnalyzerMERN` running on http://localhost:5001. Note: `.npmrc` sets `legacy-peer-deps=true`.
+Requires Node.js 22 (`.nvmrc`) and the backend API on http://localhost:5001. `.npmrc` sets `legacy-peer-deps=true` for the current dependency tree.
 
 - `npm ci` - Install dependencies
-- `npm start` - Start dev server on http://localhost:3000 (proxies `/api/` and `/uploads/` via `src/setupProxy.js`)
+- `npm start` - Start Vite on http://localhost:5173
 - `npx eslint src` - Run ESLint
-- `CI=true npm test -- --watchAll=false` - Run Jest tests
-- `CI=true npm run build` - Build production bundle
+- `npm test` - Run Vitest once
+- `npm run build` - Build the production bundle
+
+The Vite development server proxies `/api/` and `/uploads/` to port 5001 through `vite.config.*`. `src/setupProxy.js` is a leftover CRA file and is not used by Vite.
 
 In Docker, the app is built via multi-stage `node:22-alpine` -> `nginx:alpine` and `nginx.conf` proxies `/api/` and `/uploads/` (`client_max_body_size 30m`).

@@ -2,7 +2,7 @@ name: Client CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, refactor/v1.7-modular]
   pull_request:
     branches: [main]
 
@@ -17,5 +17,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx eslint src
-      - run: CI=true npm test -- --watchAll=false
-      - run: CI=true npm run build
+      - run: npm test
+      - run: npm run build

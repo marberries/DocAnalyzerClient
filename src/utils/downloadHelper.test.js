@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { downloadMarkdownReport } from './downloadHelper';
 
 const readBlobText = (blob) =>
@@ -14,9 +15,9 @@ describe('downloadMarkdownReport', () => {
   let clickSpy;
 
   beforeEach(() => {
-    URL.createObjectURL = jest.fn(() => 'blob:mock-md');
-    URL.revokeObjectURL = jest.fn();
-    clickSpy = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    URL.createObjectURL = vi.fn(() => 'blob:mock-md');
+    URL.revokeObjectURL = vi.fn();
+    clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
   });
 
   afterEach(() => {
